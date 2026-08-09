@@ -12,3 +12,5 @@ def get_telemetry_report(current_user=Depends(require_manager)):
     (provider, model, token usage, cost, latency, and caching status).
     """
     return gateway.telemetry_logs
+
+

@@ -29,18 +29,22 @@ def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(securit
             detail="Token payload is missing subject or email parameters",
         )
 
-    # Fetch role from profiles table to ensure DB-level role consistency
+    # Fetch role from profiles table, falling back to JWT metadata
+    user_metadata = payload.get("user_metadata", {}) or {}
+    app_metadata = payload.get("app_metadata", {}) or {}
+    meta_role = user_metadata.get("role") or app_metadata.get("role")
+
     try:
         from api.database.client import get_supabase_admin_client
         admin_client = get_supabase_admin_client()
         profile_res = admin_client.table("profiles").select("role").eq("id", user_id).execute()
-        if profile_res.data:
+        if profile_res.data and profile_res.data[0].get("role"):
             role = profile_res.data[0]["role"]
         else:
-            role = "customer"
+            role = meta_role or "customer"
     except Exception as e:
         print(f"Error querying profiles table for role in API: {e}")
-        role = "customer"
+        role = meta_role or "customer"
         
     return UserOut(
         id=UUID(user_id),

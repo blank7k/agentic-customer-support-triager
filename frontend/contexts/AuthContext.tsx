@@ -23,18 +23,22 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const router = useRouter();
 
   useEffect(() => {
-    const fetchUserRole = async (userId: string) => {
+    const fetchUserRole = async (userObj: User) => {
       try {
-        const { data, error } = await supabase
+        const { data } = await supabase
           .from("profiles")
           .select("role")
-          .eq("id", userId)
+          .eq("id", userObj.id)
           .single();
-        if (data) {
+        if (data && data.role) {
           return data.role as "customer" | "manager";
         }
       } catch (err) {
         console.error("Error fetching user role profile:", err);
+      }
+      const metaRole = userObj.user_metadata?.role || userObj.app_metadata?.role;
+      if (metaRole === "manager" || metaRole === "customer") {
+        return metaRole as "customer" | "manager";
       }
       return "customer";
     };
@@ -44,7 +48,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (session) {
         setSession(session);
         setUser(session.user);
-        const resolvedRole = await fetchUserRole(session.user.id);
+        const resolvedRole = await fetchUserRole(session.user);
         setRole(resolvedRole);
         setIsLoading(false);
       } else {
@@ -75,7 +79,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setSession(session);
       setUser(session?.user ?? null);
       if (session?.user) {
-        const resolvedRole = await fetchUserRole(session.user.id);
+        const resolvedRole = await fetchUserRole(session.user);
         setRole(resolvedRole);
       } else {
         setRole(null);

@@ -33,11 +33,14 @@ export default function RegisterPage() {
     setLoading(true);
     setError(null);
 
+    const redirectUrl = typeof window !== "undefined" ? `${window.location.origin}/login` : undefined;
+
     // Call Supabase signup, passing user metadata role
     const { data, error: signUpError } = await supabase.auth.signUp({
       email,
       password,
       options: {
+        emailRedirectTo: redirectUrl,
         data: {
           role: userRole,
         },
@@ -48,6 +51,18 @@ export default function RegisterPage() {
       setError(signUpError.message);
       setLoading(false);
       return;
+    }
+
+    if (data.user) {
+      try {
+        await supabase.from("profiles").upsert({
+          id: data.user.id,
+          role: userRole,
+          email: email,
+        });
+      } catch (err) {
+        console.warn("Could not upsert profile role:", err);
+      }
     }
 
     setLoading(false);

@@ -42,14 +42,22 @@ export default function LoginPage() {
       return;
     }
 
-    // Fetch role from profiles table directly
-    const { data: profile } = await supabase
-      .from("profiles")
-      .select("role")
-      .eq("id", data.user?.id)
-      .single();
+    // Fetch role from profiles table or user metadata
+    let userRole = data.user?.user_metadata?.role || data.user?.app_metadata?.role;
+    try {
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("role")
+        .eq("id", data.user?.id)
+        .single();
+      if (profile?.role) {
+        userRole = profile.role;
+      }
+    } catch (e) {
+      console.warn("Could not fetch profile role, using metadata role:", userRole);
+    }
 
-    const userRole = profile?.role || "customer";
+    userRole = userRole || "customer";
     if (userRole === "manager") {
       router.push("/manager/dashboard");
     } else {
