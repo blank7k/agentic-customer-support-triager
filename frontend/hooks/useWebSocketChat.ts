@@ -14,6 +14,7 @@ export function useWebSocketChat(threadId: string) {
   const { session } = useAuth();
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [isProcessing, setIsProcessing] = useState(false);
+  const [activity, setActivity] = useState<string[]>([]);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [conversationStatus, setConversationStatus] = useState<"active" | "pending_approval" | "completed" | "rejected">("active");
   const [connectionState, setConnectionState] = useState<"connecting" | "connected" | "disconnected">("disconnected");
@@ -27,19 +28,23 @@ export function useWebSocketChat(threadId: string) {
       return;
     }
 
-    setConnectionState("connecting");
-    setError(null);
+    queueMicrotask(() => {
+      if (wsRef.current === ws && ws.readyState === WebSocket.CONNECTING) {
+        setConnectionState("connecting");
+        setError(null);
+      }
+    });
 
     // Build WS connection URL mapping current HTTP address
-    const apiBaseUrl = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8080";
+    const apiBaseUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
     const wsBaseUrl = apiBaseUrl.replace(/^http/, "ws");
-    const wsUrl = `${wsBaseUrl}/api/v1/chat/ws/${threadId}?token=${encodeURIComponent(session.access_token)}`;
+    const wsUrl = `${wsBaseUrl}/api/v1/chat/ws/${threadId}`;
 
     const ws = new WebSocket(wsUrl);
     wsRef.current = ws;
 
     ws.onopen = () => {
-      setConnectionState("connected");
+      ws.send(JSON.stringify({token: session.access_token}));
       setError(null);
     };
 
@@ -48,9 +53,16 @@ export function useWebSocketChat(threadId: string) {
         const data = JSON.parse(event.data);
         const eventType = data.event;
 
+        if (eventType === "ready") setConnectionState("connected");
         if (eventType === "status") {
           setIsProcessing(true);
-          setStatusMessage(data.content || `Running inside: ${data.node}`);
+          const labels: Record<string, string> = {
+            planner_node: "Checking your request...", shipping_node: "Checking delivery...",
+            refund_node: "Checking the return policy...", billing_node: "Checking the invoice..."
+          };
+          const label = labels[data.node] || "Preparing a reply...";
+          setStatusMessage(label);
+          setActivity(previous => previous.at(-1) === label ? previous : [...previous, label].slice(-8));
         } else if (eventType === "interrupt") {
           setIsProcessing(false);
           setStatusMessage(null);
@@ -89,13 +101,16 @@ export function useWebSocketChat(threadId: string) {
       setError("WebSocket connection error occurred.");
     };
 
-    ws.onclose = () => {
+    ws.onclose = (event) => {
+      if (event.code === 1008) setError("Session expired. Please sign in again.");
       setConnectionState("disconnected");
       setIsProcessing(false);
       setStatusMessage(null);
     };
 
     return () => {
+      ws.onclose = ws.onerror = ws.onmessage = ws.onopen = null;
+      if (wsRef.current === ws) wsRef.current = null;
       if (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING) {
         ws.close();
       }
@@ -119,6 +134,7 @@ export function useWebSocketChat(threadId: string) {
     
     setMessages((prev) => [...prev, clientMsg]);
     setIsProcessing(true);
+    setActivity([]);
     setStatusMessage("Sending message...");
     setError(null);
 
@@ -130,6 +146,7 @@ export function useWebSocketChat(threadId: string) {
     messages,
     setMessages,
     isProcessing,
+    activity,
     statusMessage,
     conversationStatus,
     setConversationStatus,

@@ -102,10 +102,10 @@ export default function TelemetryPage() {
       <div className="border-b border-zinc-200 dark:border-zinc-800 pb-6">
         <h1 className="text-2xl font-bold tracking-tight text-zinc-900 dark:text-white flex items-center space-x-2">
           <BarChart3 className="w-6 h-6 text-indigo-600 dark:text-indigo-400" />
-          <span>LiteLLM Telemetry Metrics</span>
+          <span>AI analytics</span>
         </h1>
         <p className="text-zinc-500 dark:text-zinc-400 text-sm mt-1">
-          Monitor LLM gateway traffic, operational costs, and local endpoint latencies in real-time.
+          Model usage, estimated costs and response times.
         </p>
       </div>
 
@@ -117,7 +117,7 @@ export default function TelemetryPage() {
           <div className="flex justify-between items-start text-zinc-400 mb-4">
             <TrendingUp className="w-5 h-5 text-indigo-500" />
             <span className="text-xs uppercase font-bold tracking-wider text-zinc-500 dark:text-zinc-400">
-              Total Budget Cost
+              Estimated cost
             </span>
           </div>
           <p className="text-3xl font-extrabold text-zinc-900 dark:text-white">
@@ -230,7 +230,7 @@ export default function TelemetryPage() {
             <span>Gateway Transaction Log</span>
           </h3>
           <span className="text-[10px] bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 px-2 py-0.5 rounded font-mono">
-            LIVE FEED
+            RECENT CALLS
           </span>
         </div>
         <div className="overflow-x-auto max-h-[400px]">

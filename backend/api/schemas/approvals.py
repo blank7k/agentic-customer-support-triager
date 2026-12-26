@@ -4,6 +4,7 @@ from datetime import datetime
 from typing import Optional, Literal
 
 class ApprovalDecision(BaseModel):
+    approval_id: UUID
     decision: Literal["approved", "rejected"]
 
 class ApprovalResponse(BaseModel):

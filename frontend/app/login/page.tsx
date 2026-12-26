@@ -2,10 +2,11 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
+import GoogleSignIn from "@/components/GoogleSignIn";
 import { useRouter } from "next/navigation";
-import { supabase } from "@/lib/supabase";
+import { configured, supabase } from "@/lib/supabase";
 import { useAuth } from "@/contexts/AuthContext";
-import { Shield, Terminal, ArrowRight, Loader2 } from "lucide-react";
+import { ArrowRight, Loader2 } from "lucide-react";
 
 export default function LoginPage() {
   const { user, role, isLoading: authLoading } = useAuth();
@@ -28,55 +29,31 @@ export default function LoginPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!configured) return setError("Account access is offline in this build.");
     setLoading(true);
     setError(null);
-
-    const { data, error: signInError } = await supabase.auth.signInWithPassword({
-      email,
-      password,
-    });
-
-    if (signInError) {
-      setError(signInError.message);
-      setLoading(false);
-      return;
-    }
-
-    // Fetch role from profiles table or user metadata
-    let userRole = data.user?.user_metadata?.role || data.user?.app_metadata?.role;
     try {
-      const { data: profile } = await supabase
-        .from("profiles")
-        .select("role")
-        .eq("id", data.user?.id)
-        .single();
-      if (profile?.role) {
-        userRole = profile.role;
-      }
-    } catch (e) {
-      console.warn("Could not fetch profile role, using metadata role:", userRole);
-    }
-
-    userRole = userRole || "customer";
-    if (userRole === "manager") {
-      router.push("/manager/dashboard");
-    } else {
-      router.push("/dashboard");
+      const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+      if (error) setError(!error.status || error.status >= 500 ? "Account service unavailable. Try the demo or reconnect later." : error.message);
+    } catch {
+      setError("Could not reach the account service. Try again later.");
+    } finally {
+      setLoading(false);
     }
   };
 
   return (
-    <div className="flex-1 flex flex-col items-center justify-center p-6 bg-zinc-50 dark:bg-zinc-950">
+    <div className="auth-screen flex-1 flex flex-col items-center justify-center p-6 bg-zinc-50 dark:bg-zinc-950">
       <div className="w-full max-w-md bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-lg p-8 shadow-sm">
         
         {/* Header Icon & Intro */}
         <div className="flex flex-col items-center mb-6">
-          <div className="flex items-center space-x-2 font-bold text-zinc-900 dark:text-white mb-2 text-xl">
-            <Terminal className="w-6 h-6 text-zinc-900 dark:text-zinc-100" />
+          <div className="flex flex-col items-center font-bold text-zinc-900 dark:text-white mb-2 text-2xl tracking-tight">
+            <span className="orb" aria-hidden="true" />
             <span>Triager.io</span>
           </div>
           <p className="text-zinc-500 dark:text-zinc-400 text-sm text-center">
-            Sign in to manage conversations, support tickets, and system approvals.
+            Sign in to your support workspace.
           </p>
         </div>
 
@@ -86,6 +63,7 @@ export default function LoginPage() {
           </div>
         )}
 
+        <GoogleSignIn disabled={loading || authLoading} />
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1.5">
@@ -130,10 +108,11 @@ export default function LoginPage() {
             )}
           </button>
         </form>
+        <a href="/demo.html" className="block text-center text-sm underline mt-5">Try the demo without an account</a>
 
         <div className="mt-6 border-t border-zinc-200 dark:border-zinc-800 pt-4 text-center">
           <p className="text-zinc-500 dark:text-zinc-400 text-xs">
-            Don't have an account?{" "}
+            Don&apos;t have an account?{" "}
             <Link href="/register" className="font-semibold text-zinc-900 dark:text-white hover:underline">
               Create an account
             </Link>

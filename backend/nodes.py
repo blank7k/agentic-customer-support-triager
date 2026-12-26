@@ -1,4 +1,5 @@
 import re
+import store
 from pydantic import BaseModel, Field
 from typing import List, Dict, Any
 
@@ -34,6 +35,8 @@ class RouterPlan(BaseModel):
 
 # Planner Node
 def planner_node(state: AgentState) -> Dict[str, Any]:
+    if store.enabled():
+        return store.plan(state)
     print("\n--- [Planner Node] Analyzing customer request ---")
     customer_request = state.get("customer_request", "")
     
@@ -65,14 +68,8 @@ def planner_node(state: AgentState) -> Dict[str, Any]:
             "current_task_index": 0,
             "results": []
         }
-    except Exception as e:
-        print(f"Planner error: {e}")
-        # Fallback empty plan
-        return {
-            "tasks": [],
-            "current_task_index": 0,
-            "results": []
-        }
+    except Exception as exc:
+        raise RuntimeError("Unable to plan support request") from exc
 
 # Helper to extract IDs from instruction text
 def extract_id(instruction: str, pattern_desc: str) -> str:
@@ -81,11 +78,13 @@ def extract_id(instruction: str, pattern_desc: str) -> str:
     if hash_match:
         return hash_match.group(1)
     
-    # Look for alphanumeric sequence after identifier keyword
-    id_match = re.search(rf'{pattern_desc}\s*(?:id|number|#)?\s*([A-Za-z0-9\-]+)', instruction, re.I)
-    if id_match:
-        return id_match.group(1)
-        
+    # Group all labels before matching the ID. Skip ordinary words like "my".
+    pattern = rf'\b(?:{pattern_desc})\b\s*(?:id\b|number\b)?\s*[:#-]?\s*([A-Za-z0-9][A-Za-z0-9-]*)'
+    for match in re.finditer(pattern, instruction, re.I):
+        identifier = match.group(1)
+        if any(c.isdigit() for c in identifier) or identifier.isupper():
+            return identifier
+
     # Generic fallback: look for any 4+ digit number
     number_match = re.search(r'\b(\d{4,})\b', instruction)
     if number_match:
@@ -95,6 +94,8 @@ def extract_id(instruction: str, pattern_desc: str) -> str:
 
 # Billing Department Node
 def billing_node(state: AgentState) -> Dict[str, Any]:
+    if store.enabled():
+        return store.work(state)
     idx = state["current_task_index"]
     task = state["tasks"][idx]
     print(f"\n--- [Billing Department Node] Executing task {task['id']} ---")
@@ -138,6 +139,8 @@ def billing_node(state: AgentState) -> Dict[str, Any]:
 
 # Shipping Department Node
 def shipping_node(state: AgentState) -> Dict[str, Any]:
+    if store.enabled():
+        return store.work(state)
     idx = state["current_task_index"]
     task = state["tasks"][idx]
     print(f"\n--- [Shipping Department Node] Executing task {task['id']} ---")
@@ -177,6 +180,8 @@ def shipping_node(state: AgentState) -> Dict[str, Any]:
 
 # Refund Department Node
 def refund_node(state: AgentState) -> Dict[str, Any]:
+    if store.enabled():
+        return store.work(state)
     idx = state["current_task_index"]
     task = state["tasks"][idx]
     print(f"\n--- [Refund Department Node] Executing task {task['id']} ---")
@@ -228,6 +233,8 @@ def refund_node(state: AgentState) -> Dict[str, Any]:
 
 # Response Synthesizer Node
 def response_synthesizer_node(state: AgentState) -> Dict[str, Any]:
+    if store.enabled():
+        return store.summarize(state)
     print("\n--- [Response Synthesizer Node] Generating final customer response ---")
     customer_request = state.get("customer_request", "")
     results = state.get("results", [])

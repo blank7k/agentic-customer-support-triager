@@ -7,9 +7,9 @@ from api.schemas.chat import ChatStartResponse, ChatRequest, ChatResponse
 from api.dependencies.auth import get_current_user, security
 from api.core.security import verify_and_decode_jwt
 from api.services.chat_service import ChatService
-from api.database.client import get_supabase_client, get_supabase_admin_client
-from graph import app
-from guardrails import InputGuardrail
+import asyncio
+from fastapi import HTTPException
+from starlette.concurrency import run_in_threadpool
 
 router = APIRouter(prefix="/chat", tags=["Chat & Conversations"])
 
@@ -20,10 +20,7 @@ def get_ws_user(token: str) -> Optional[UserOut]:
         return None
     user_id = payload.get("sub")
     email = payload.get("email")
-    user_metadata = payload.get("user_metadata", {}) or {}
-    app_metadata = payload.get("app_metadata", {}) or {}
-    role = user_metadata.get("role") or app_metadata.get("role") or "customer"
-    
+    role = "manager" if (payload.get("app_metadata") or {}).get("role") == "manager" else "customer"
     if not user_id or not email:
         return None
     return UserOut(id=UUID(user_id), email=email, role=role)
@@ -61,123 +58,32 @@ def post_message(
 
 @router.websocket("/ws/{thread_id}")
 async def websocket_chat_endpoint(websocket: WebSocket, thread_id: UUID):
-    """
-    WebSocket endpoint for real-time customer triager interaction.
-    Enforces JWT authentication via the query string parameter, streams LangGraph node events, 
-    detects escalations, and persists conversation updates.
-    """
-    # 1. Handshake & Token Authenticate Check
-    token = websocket.query_params.get("token")
-    if not token:
-        await websocket.close(code=status.WS_1008_POLICY_VIOLATION, reason="Missing auth token")
-        return
-        
-    user = get_ws_user(token)
-    if not user:
-        await websocket.close(code=status.WS_1008_POLICY_VIOLATION, reason="Invalid auth token")
-        return
-        
+    """Keep access tokens out of request URLs and use the same service as REST."""
     await websocket.accept()
-    
-    supabase = get_supabase_client(token)
-    admin_supabase = get_supabase_admin_client()
-    
     try:
+        auth = await asyncio.wait_for(websocket.receive_json(), timeout=10)
+        token = auth.get("token") if isinstance(auth, dict) else None
+        user = await run_in_threadpool(get_ws_user, token) if isinstance(token, str) and token else None
+        if not user:
+            await websocket.close(code=1008, reason="Sign in again")
+            return
+        await websocket.send_json({"event": "ready"})
         while True:
-            # 2. Wait for customer frame input
             data = await websocket.receive_json()
-            content = data.get("content", "").strip()
-            
-            if not content:
+            content = data.get("content") if isinstance(data, dict) else None
+            if not isinstance(content, str) or not content.strip():
+                await websocket.send_json({"event":"error", "content":"Please enter a message."})
                 continue
-                
-            # 3. Save incoming customer message to PostgreSQL
-            supabase.table("messages").insert({
-                "conversation_id": str(thread_id),
-                "sender": "customer",
-                "content": content
-            }).execute()
-            
-            # 4. Check Input Guardrails before starting graph execution
-            guardrail = InputGuardrail()
-            input_result = guardrail.validate(content)
-            if not input_result.is_safe:
-                # Save safety decline message to DB
-                supabase.table("messages").insert({
-                    "conversation_id": str(thread_id),
-                    "sender": "agent",
-                    "content": input_result.rejection_reason
-                }).execute()
-                
-                await websocket.send_json({
-                    "event": "completion",
-                    "content": input_result.rejection_reason
-                })
-                continue
-                
-            # 5. Stream LangGraph node updates in real-time
-            config = {"configurable": {"thread_id": str(thread_id)}}
-            inputs = {"customer_request": input_result.processed_text}
-            
+            await websocket.send_json({"event":"status", "node":"planner_node"})
             try:
-                # Iterate dynamically over graph node executions
-                async for event in app.astream(inputs, config, stream_mode="updates"):
-                    for node_name, output in event.items():
-                        await websocket.send_json({
-                            "event": "status",
-                            "node": node_name,
-                            "content": f"Processing in {node_name}..."
-                        })
-            except Exception as graph_err:
-                await websocket.send_json({
-                    "event": "error",
-                    "content": f"Graph execution error: {str(graph_err)}"
-                })
-                continue
-                
-            # 6. Check final thread execution outcome (Interrupted vs Completed)
-            state = app.get_state(config)
-            if state.next:
-                # Interrupted at approvals checkpoint!
-                reason = state.values.get("approval_reason", "Manager approval required")
-                
-                # Insert pending approval log in system bypass role
-                admin_supabase.table("approvals").insert({
-                    "conversation_id": str(thread_id),
-                    "reason": reason,
-                    "status": "pending"
-                }).execute()
-                
-                # Flag conversation status to pending_approval
-                admin_supabase.table("conversations").update({
-                    "status": "pending_approval"
-                }).eq("id", str(thread_id)).execute()
-                
-                await websocket.send_json({
-                    "event": "interrupt",
-                    "content": reason
-                })
-            else:
-                # Completed successfully! Save final agent response
-                final_response = state.values.get("final_response", "")
-                
-                supabase.table("messages").insert({
-                    "conversation_id": str(thread_id),
-                    "sender": "agent",
-                    "content": final_response
-                }).execute()
-                
-                await websocket.send_json({
-                    "event": "completion",
-                    "content": final_response
-                })
-                
+                result = await run_in_threadpool(ChatService.post_message, user.id, thread_id, content.strip(), token)
+                await websocket.send_json({"event": "interrupt" if result.escalated else "completion",
+                                           "content": result.escalation_reason if result.escalated else result.response})
+            except HTTPException as exc:
+                await websocket.send_json({"event":"error", "content":exc.detail})
+            except Exception:
+                await websocket.send_json({"event":"error", "content":"We could not process this message. Please reload the chat."})
     except WebSocketDisconnect:
-        # Client disconnected cleanly
-        pass
-    except Exception as e:
-        # Catch connection failures
-        try:
-            await websocket.send_json({"event": "error", "content": str(e)})
-        except Exception:
-            pass
+        return
+    except (TimeoutError, ValueError):
+        await websocket.close(code=1008)

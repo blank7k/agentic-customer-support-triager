@@ -145,7 +145,7 @@ class LLMGateway:
                 )
                 break  # Success! Exit loop
             except Exception as e:
-                print(f"[LLM Gateway] Provider {provider['name']} failed: {str(e)[:150]}")
+                print(f"[LLM Gateway] Provider {provider['name']} failed: {type(e).__name__}")
                 last_error = e
                 
         if response is None:
@@ -194,8 +194,8 @@ class LLMGateway:
             cache_hit=False
         )
 
-    def invoke_structured(self, messages: Any, schema: Type[Any], task_type: TaskType = None, **kwargs) -> Any:
-        """Executes a structured completion query enforcing the output Pydantic schema."""
+    def invoke_structured(self, messages: Any, schema: Type[Any], task_type: TaskType = None, *, only_model: str | None = None, **kwargs) -> Any:
+        """Execute structured completion, optionally restricting requests to one model."""
         normalized_messages = self._normalize_messages(messages)
         start_time = time.perf_counter()
         
@@ -206,6 +206,9 @@ class LLMGateway:
         else:
             providers_list = list(self.providers.values())[0]
             
+        if only_model:
+            providers_list = [{"model": only_model, "name": only_model.split("/")[0]}]
+
         # 1. Attempt cache lookup using LiteLLM Cache Key generator
         cache_key = None
         cached_response = None
@@ -273,7 +276,7 @@ class LLMGateway:
                 )
                 break  # Success!
             except Exception as e:
-                print(f"[LLM Gateway] Structured Provider {provider['name']} failed: {str(e)[:150]}")
+                print(f"[LLM Gateway] Structured Provider {provider['name']} failed: {type(e).__name__}")
                 last_error = e
                 
         if response is None:

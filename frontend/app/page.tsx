@@ -18,7 +18,7 @@ export default function IndexPage() {
           router.push("/dashboard");
         }
       } else {
-        router.push("/dashboard");
+        window.location.replace("/demo.html");
       }
     }
   }, [user, role, isLoading, router]);

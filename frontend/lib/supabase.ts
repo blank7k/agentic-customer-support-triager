@@ -7,4 +7,5 @@ if (!supabaseUrl || !supabaseAnonKey) {
   console.warn("Warning: NEXT_PUBLIC_SUPABASE_URL or NEXT_PUBLIC_SUPABASE_ANON_KEY is missing from environment variables.");
 }
 
-export const supabase = createClient(supabaseUrl, supabaseAnonKey);
+export const configured = Boolean(supabaseUrl && supabaseAnonKey);
+export const supabase = createClient(supabaseUrl || "https://unconfigured.invalid", supabaseAnonKey || "disabled");

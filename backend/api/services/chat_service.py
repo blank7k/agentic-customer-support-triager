@@ -1,5 +1,6 @@
 from uuid import UUID
-from typing import Dict, Any
+from fastapi import HTTPException
+from guardrails import InputGuardrail
 from api.database.client import get_supabase_client, get_supabase_admin_client
 from api.services.graph_service import GraphService
 from api.schemas.chat import ChatResponse
@@ -31,32 +32,33 @@ class ChatService:
         supabase = get_supabase_client(jwt_token)
         admin_supabase = get_supabase_admin_client() # System client for updating statuses bypassing client limits
         
-        # 1. Commit customer message to database
+        checked = InputGuardrail().validate(content)
+        if not checked.is_safe:
+            raise HTTPException(422, "Please send a short support question without system instructions.")
+        content = checked.processed_text
+        thread = str(conversation_id)
+        owned = supabase.table("conversations").select("status").eq(
+            "id", thread).eq("user_id", str(user_id)).execute().data
+        if not owned:
+            raise HTTPException(404, "Conversation not found.")
+        if owned[0]["status"] == "pending_approval":
+            raise HTTPException(409, "This return is already waiting for review.")
         supabase.table("messages").insert({
-            "conversation_id": str(conversation_id),
-            "sender": "customer",
-            "content": content
+            "conversation_id": thread, "sender": "customer", "content": content
         }).execute()
-        
+
         # 2. Invoke Graph execution
         res = GraphService.run_workflow(str(conversation_id), content)
         
         # 3. Check for interrupts (HITL Manager reviews)
         if res.get("status") == "interrupted":
-            reason = res.get("escalation_reason", "Policy threshold exceeded")
+            reason = res.get("approval_reason") or "Policy threshold exceeded"
             
-            # Record pending approval in admin system context (RLS restricts customers from approvals write)
-            admin_supabase.table("approvals").insert({
-                "conversation_id": str(conversation_id),
-                "reason": reason,
-                "status": "pending"
+            snapshot = GraphService.get_thread_state(thread).values
+            admin_supabase.rpc("queue_review", {
+                "p_thread": thread, "p_reason": reason, "p_snapshot": snapshot
             }).execute()
-            
-            # Update conversation status
-            admin_supabase.table("conversations").update({
-                "status": "pending_approval"
-            }).eq("id", str(conversation_id)).execute()
-            
+
             return ChatResponse(
                 status="pending_approval",
                 response=None,
@@ -64,9 +66,14 @@ class ChatService:
                 escalation_reason=reason
             )
             
+        if res.get("status") == "error":
+            raise HTTPException(502, "Support workflow failed. Please retry.")
+        if res.get("status") == "rejected":
+            raise HTTPException(422, res["final_response"])
+
         # 4. Completed: Save agent response to database
         final_text = res.get("final_response", "")
-        supabase.table("messages").insert({
+        admin_supabase.table("messages").insert({
             "conversation_id": str(conversation_id),
             "sender": "agent",
             "content": final_text

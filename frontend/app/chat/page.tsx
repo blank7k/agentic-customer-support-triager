@@ -34,7 +34,7 @@ export default function ChatIndexPage() {
           
         if (dbError) throw dbError;
         setConversations(data || []);
-      } catch (err: any) {
+      } catch (err) {
         console.error("Error loading conversations:", err);
         setError("Failed to load historical conversations.");
       } finally {
@@ -53,9 +53,9 @@ export default function ChatIndexPage() {
       const res = await api.post("/api/v1/chat/start");
       const conversationId = res.data.conversation_id;
       router.push(`/chat/${conversationId}`);
-    } catch (err: any) {
+    } catch (err) {
       console.error("Error creating conversation:", err);
-      setError("Failed to start new support session. Make sure FastAPI server is running.");
+      setError("We couldn't open a chat. Please reconnect and try again.");
       setCreating(false);
     }
   };
@@ -79,14 +79,14 @@ export default function ChatIndexPage() {
   };
 
   return (
-    <div className="flex-1 max-w-4xl mx-auto w-full px-4 py-8 flex flex-col justify-start">
+    <div className="directory flex-1 max-w-4xl mx-auto w-full px-4 py-8 flex flex-col justify-start">
       
       {/* Header and Quick start Button */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center border-b border-zinc-200 dark:border-zinc-800 pb-6 mb-8 gap-4 w-full">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-zinc-900 dark:text-white">Support Conversations</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-zinc-900 dark:text-white">Conversations</h1>
           <p className="text-zinc-500 dark:text-zinc-400 text-sm mt-1">
-            Initiate a chat session or review historical support interactions.
+            Ask about a delivery, a payment or a return.
           </p>
         </div>
         
@@ -122,7 +122,7 @@ export default function ChatIndexPage() {
           <MessageSquare className="w-12 h-12 text-zinc-300 dark:text-zinc-700 mb-3" />
           <h3 className="text-sm font-semibold text-zinc-900 dark:text-white">No active chats</h3>
           <p className="text-zinc-500 dark:text-zinc-400 text-xs max-w-sm mt-1 mb-6">
-            You don't have any customer support conversations yet. Start a new session to chat with the triager.
+            Start a conversation to track an order or ask about a return.
           </p>
           <button
             onClick={handleStartNewChat}
@@ -130,7 +130,7 @@ export default function ChatIndexPage() {
             className="flex items-center space-x-2 py-1.5 px-3 border border-zinc-200 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-800/50 text-zinc-900 dark:text-white rounded text-xs font-medium transition-colors"
           >
             {creating ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Plus className="w-3.5 h-3.5" />}
-            <span>Initialize first session</span>
+            <span>Start a conversation</span>
           </button>
         </div>
       ) : (
@@ -147,7 +147,7 @@ export default function ChatIndexPage() {
                 </div>
                 <div className="flex flex-col">
                   <span className="text-sm font-semibold text-zinc-950 dark:text-zinc-50 truncate max-w-[200px] sm:max-w-md">
-                    Session {chat.id.slice(0, 8)}...
+                    Chat {chat.id.slice(0, 8)}...
                   </span>
                   
                   <div className="flex items-center space-x-2 text-xs text-zinc-500 dark:text-zinc-400 mt-1">

@@ -1,17 +1,16 @@
 "use client";
 
 import React, { useEffect, useRef, useState, use } from "react";
-import { useRouter } from "next/navigation";
+
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/contexts/AuthContext";
 import { useWebSocketChat } from "@/hooks/useWebSocketChat";
 import ReactMarkdown from "react-markdown";
 import {
-  MessageSquare,
+  Package, Headphones, CreditCard, MessageSquare,
   Send,
   Loader2,
-  Calendar,
   AlertCircle,
   FileText,
   Copy,
@@ -27,18 +26,20 @@ export default function ChatDetailPage({ params }: { params: Promise<{ id: strin
   const threadId = resolvedParams.id;
   
   const { user, session } = useAuth();
-  const router = useRouter();
+
   
-  const [conversations, setConversations] = useState<any[]>([]);
+  const [conversations, setConversations] = useState<{id: string; status: string; created_at: string}[]>([]);
   const [input, setInput] = useState("");
   const [copiedMessageId, setCopiedMessageId] = useState<string | null>(null);
   
+  const inputRef = useRef<HTMLInputElement>(null);
   const messageEndRef = useRef<HTMLDivElement | null>(null);
   
   const {
     messages,
     setMessages,
     isProcessing,
+    activity,
     statusMessage,
     conversationStatus,
     setConversationStatus,
@@ -51,6 +52,7 @@ export default function ChatDetailPage({ params }: { params: Promise<{ id: strin
   useEffect(() => {
     if (!user || !session || !threadId) return;
 
+    let active = true;
     const fetchHistory = async () => {
       try {
         // Fetch conversations list
@@ -58,6 +60,7 @@ export default function ChatDetailPage({ params }: { params: Promise<{ id: strin
           .from("conversations")
           .select("id, status, created_at")
           .order("created_at", { ascending: false });
+        if (!active) return;
         setConversations(convs || []);
 
         // Fetch messages for active conversation
@@ -67,7 +70,7 @@ export default function ChatDetailPage({ params }: { params: Promise<{ id: strin
           .eq("conversation_id", threadId)
           .order("created_at", { ascending: true });
 
-        if (msgs) {
+        if (active && msgs) {
           const formatted = msgs.map((m) => ({
             id: m.id,
             sender: m.sender,
@@ -83,7 +86,7 @@ export default function ChatDetailPage({ params }: { params: Promise<{ id: strin
           .select("status")
           .eq("id", threadId)
           .maybeSingle();
-        if (activeConv) {
+        if (active && activeConv) {
           setConversationStatus(activeConv.status);
         }
 
@@ -93,7 +96,9 @@ export default function ChatDetailPage({ params }: { params: Promise<{ id: strin
     };
 
     fetchHistory();
-  }, [threadId, user, session, setMessages, setConversationStatus]);
+    const timer = conversationStatus === "pending_approval" ? setInterval(fetchHistory, 5000) : undefined;
+    return () => { active = false; clearInterval(timer); };
+  }, [threadId, user, session, setMessages, setConversationStatus, conversationStatus]);
 
   // 2. Auto-scroll to bottom of chat feed
   useEffect(() => {
@@ -121,22 +126,24 @@ export default function ChatDetailPage({ params }: { params: Promise<{ id: strin
         return <span className="bg-amber-50 text-amber-700 border border-amber-200 text-xs px-2 py-0.5 rounded-full dark:bg-amber-950/20 dark:text-amber-400 dark:border-amber-900/50">Pending Approval</span>;
       case "completed":
         return <span className="bg-blue-50 text-blue-700 border border-blue-200 text-xs px-2 py-0.5 rounded-full dark:bg-blue-950/20 dark:text-blue-400 dark:border-blue-900/50">Completed</span>;
+      case "rejected":
+        return <span className="text-xs text-red-500">Declined</span>;
       default:
-        return <span className="bg-zinc-50 border border-zinc-200 text-xs px-2 py-0.5 rounded-full dark:bg-zinc-800 dark:border-zinc-700">Completed</span>;
+        return <span className="bg-zinc-50 border border-zinc-200 text-xs px-2 py-0.5 rounded-full dark:bg-zinc-800 dark:border-zinc-700">{status}</span>;
     }
   };
 
   return (
-    <div className="flex-1 flex overflow-hidden h-[calc(100vh-4rem)]">
+    <div className="split">
       
       {/* Left Sidebar - Historical Chats (Hidden on Mobile) */}
-      <aside className="hidden md:flex flex-col w-72 border-r border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950">
+      <aside className="hidden md:flex flex-col w-56 border-r border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950">
         <div className="p-4 border-b border-zinc-200 dark:border-zinc-800 flex items-center justify-between">
-          <span className="text-sm font-bold text-zinc-900 dark:text-white">Chat Sessions</span>
+          <span className="text-sm font-bold text-zinc-900 dark:text-white">Recent chats</span>
           <Link
             href="/chat"
             className="p-1 border border-zinc-200 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-800 rounded transition-colors text-zinc-700 dark:text-zinc-300"
-            title="Start new chat"
+            title="All chats"
           >
             <ChevronLeft size={16} />
           </Link>
@@ -176,10 +183,10 @@ export default function ChatDetailPage({ params }: { params: Promise<{ id: strin
             </Link>
             <div className="flex flex-col">
               <span className="text-sm font-semibold text-zinc-900 dark:text-white">
-                Conversation Session
+                Store support
               </span>
               <span className="text-[10px] text-zinc-500 dark:text-zinc-400 tracking-wider">
-                ID: {threadId}
+                Chat {threadId.slice(0,8)}
               </span>
             </div>
             {getStatusBadge(conversationStatus)}
@@ -191,12 +198,12 @@ export default function ChatDetailPage({ params }: { params: Promise<{ id: strin
             className="flex items-center space-x-1.5 py-1.5 px-3 border border-zinc-200 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-800 text-zinc-900 dark:text-white rounded text-xs font-semibold transition-colors"
           >
             <FileText size={14} />
-            <span>Ticket Details</span>
+            <span>Open a ticket</span>
           </Link>
         </header>
 
         {/* Messages Feed Viewport */}
-        <div className="flex-1 overflow-y-auto px-6 py-6 space-y-6">
+        <div className="chat-feed flex-1 overflow-y-auto px-6 py-6 space-y-6">
           
           {error && (
             <div className="p-4 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900/50 rounded flex items-start space-x-2 text-red-600 dark:text-red-400 text-xs font-medium">
@@ -205,9 +212,32 @@ export default function ChatDetailPage({ params }: { params: Promise<{ id: strin
             </div>
           )}
 
+          {messages.length === 0 && !error && conversationStatus === "active" && (
+            <div className="welcome">
+              <span className="orb" aria-hidden="true"/>
+              <h2>How can I help?</h2>
+              <p>Choose a sample question or type your own.</p>
+              <div className="suggestions">
+                {[
+                  {Icon: Package, label:"Track 1042", text:"Where is my backpack, order 1042?"},
+                  {Icon: Headphones, label:"Return 1043", text:"Can I return my headphones from order 1043?"},
+                  {Icon: CreditCard, label:"Charge on 1044", text:"I was charged twice for order 1044. Can you check?"},
+                ].map(({Icon,label,text}) =>
+                  <button key={label} onClick={() => {setInput(text); inputRef.current?.focus();}}>
+                    <Icon size={17}/>{label}
+                  </button>
+                )}
+              </div>
+              <p>Use fictional details only. This demo never moves money.</p>
+            </div>
+          )}
+          {conversationStatus === "pending_approval" && <p role="status">Your request is with a manager. The decision will appear here automatically.</p>}
           {messages.map((msg) => {
             const isUser = msg.sender === "customer";
             const isSys = msg.sender === "system";
+            const sourceAt = isUser || isSys ? -1 : msg.content.lastIndexOf("\n\nDemo policy: ");
+            const body = sourceAt < 0 ? msg.content : msg.content.slice(0, sourceAt);
+            const order = !isUser && !isSys && body.match(/\border\s*#?(10(?:4[2-9]|5[01]))\b/i)?.[1];
             
             return (
               <div
@@ -229,7 +259,7 @@ export default function ChatDetailPage({ params }: { params: Promise<{ id: strin
                   <div className="flex flex-col">
                     
                     {/* Content Box */}
-                    <div className={`p-4 rounded-lg border text-sm ${
+                    <div className={`${isUser ? "sent" : "reply"} p-4 rounded-lg border text-sm ${
                       isUser
                         ? "bg-zinc-900 text-white border-zinc-800 dark:bg-zinc-100 dark:text-zinc-900 dark:border-zinc-200"
                         : isSys
@@ -237,9 +267,9 @@ export default function ChatDetailPage({ params }: { params: Promise<{ id: strin
                         : "bg-white text-zinc-900 border-zinc-200 dark:bg-zinc-950 dark:text-zinc-100 dark:border-zinc-800"
                     }`}>
                       <div className="prose dark:prose-invert text-sm max-w-none break-words leading-relaxed font-normal">
-                        <ReactMarkdown>
-                          {msg.content}
-                        </ReactMarkdown>
+                        {order && <div className="reference mb-3"><Package size={15}/> Order #{order}</div>}
+                        <ReactMarkdown>{body}</ReactMarkdown>
+                        {sourceAt >= 0 && <div className="reference mt-3"><FileText size={15}/>{msg.content.slice(sourceAt).trim()}</div>}
                       </div>
                     </div>
 
@@ -287,7 +317,7 @@ export default function ChatDetailPage({ params }: { params: Promise<{ id: strin
         {/* Input Box Footer Form */}
         <footer className="p-6 bg-white dark:bg-zinc-950 border-t border-zinc-200 dark:border-zinc-800">
           <form onSubmit={handleSend} className="relative flex items-center">
-            <input
+            <input ref={inputRef} aria-label="Your message"
               type="text"
               required
               disabled={isProcessing || conversationStatus === "pending_approval" || connectionState !== "connected"}
@@ -314,6 +344,15 @@ export default function ChatDetailPage({ params }: { params: Promise<{ id: strin
         </footer>
 
       </section>
+      <div className="activity hidden xl:block">
+        <h2><span className={isProcessing ? "orb working" : "orb"}/> Agent activity</h2>
+        <p>{connectionState === "connected" ? "Connected" : connectionState === "connecting" ? "Connecting…" : "Disconnected"}</p>
+        {activity.length > 0 && <ol>{activity.map((step,i) => <li key={i}>{step.replace(/\.\.\.$/, "")}</li>)}</ol>}
+        <p role="status">{error ? "Check the chat for details." :
+          conversationStatus === "pending_approval" ? "Waiting for manager review" :
+          isProcessing ? statusMessage : activity.length && connectionState === "connected" ? "Request finished" :
+          "Steps will appear here when you send a message."}</p>
+      </div>
 
     </div>
   );
