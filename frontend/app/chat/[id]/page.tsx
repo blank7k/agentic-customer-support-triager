@@ -43,6 +43,7 @@ export default function ChatDetailPage({ params }: { params: Promise<{ id: strin
     statusMessage,
     conversationStatus,
     setConversationStatus,
+    reconnectCount,
     connectionState,
     error,
     sendMessage
@@ -98,7 +99,7 @@ export default function ChatDetailPage({ params }: { params: Promise<{ id: strin
     fetchHistory();
     const timer = conversationStatus === "pending_approval" ? setInterval(fetchHistory, 5000) : undefined;
     return () => { active = false; clearInterval(timer); };
-  }, [threadId, user, session, setMessages, setConversationStatus, conversationStatus]);
+  }, [threadId, user, session, setMessages, setConversationStatus, conversationStatus, reconnectCount]);
 
   // 2. Auto-scroll to bottom of chat feed
   useEffect(() => {
@@ -108,8 +109,7 @@ export default function ChatDetailPage({ params }: { params: Promise<{ id: strin
   const handleSend = (e: React.FormEvent) => {
     e.preventDefault();
     if (!input.trim() || isProcessing) return;
-    sendMessage(input.trim());
-    setInput("");
+    if (sendMessage(input.trim())) setInput("");
   };
 
   const handleCopy = (id: string, content: string) => {
@@ -326,7 +326,7 @@ export default function ChatDetailPage({ params }: { params: Promise<{ id: strin
               className="w-full pl-4 pr-12 py-3 bg-zinc-50 dark:bg-zinc-900/50 border border-zinc-200 dark:border-zinc-800 rounded text-sm text-zinc-900 dark:text-white placeholder-zinc-400 focus:outline-none focus:ring-1 focus:ring-zinc-900 dark:focus:ring-white disabled:opacity-50"
               placeholder={
                 connectionState !== "connected"
-                  ? "Re-connecting to server..."
+                  ? (connectionState === "disconnected" ? "Please sign in again" : "Reconnecting…")
                   : conversationStatus === "pending_approval"
                   ? "Chat is paused. Awaiting support manager review."
                   : "Reply to customer support..."

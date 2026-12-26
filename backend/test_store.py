@@ -118,6 +118,21 @@ class StoreTests(unittest.TestCase):
             self.assertIn("shipping ticket for order 1042", self.ask(text)["final_response"])
         self.assertNotIn("backpack", self.ask("Track 1043")["final_response"])
 
+    def test_explicit_damaged_item_refund(self):
+        self.ask("Track 1042")
+        with patch("conversation.interpret", side_effect=AssertionError("explicit command reached model")):
+            result = self.ask("My headphones broke. Please refund order 1043.")
+        self.assertEqual(result["status"], "interrupted")
+        self.assertIn("$89", result["approval_reason"])
+
+    def test_non_command_return(self):
+        for text in ("My headphones broke. Can I return order 1043?",
+                     "My headphones broke. Please don't refund order 1043.",
+                     "What is the refund status for order 1043?",
+                     "Please refund order 1046", "Please refund order 1042"):
+            with self.subTest(text=text):
+                self.assertEqual(self.ask(text)["status"], "completed")
+
     def test_refund_question(self):
         for text in ("How do I get a refund for 1043?", "Can I return 1043?", "I do not want a refund for 1043"):
             self.assertEqual(self.ask(text)["status"], "completed")

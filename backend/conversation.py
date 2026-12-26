@@ -152,6 +152,14 @@ def refine(state, order, kinds, reply):
             return order, ["shipping"], "", "shipping", "", answer
     if order and kinds == ["refund"] and consent and (row["expired"] or row["transit"]) and not re.search(r"\b(yet|received|processed|credited|paid out)\b", lower):
         return order, [], row["refund"] + " No return was submitted.", "policy", "", ""
+    # Route an explicit, unconditional command before model interpretation.
+    # Keep questions, payout checks and conditional requests out of this shortcut.
+    command = re.fullmatch(
+        r"(?:(?:my |the )?[a-z -]{1,48} (?:broke|is broken|are broken|is damaged|are damaged)[.!]\s+)?"
+        r"please (?:refund|return) (?:order\s+)?#?(?:ord[- ]?)?(\d{3,9})[.!]*", lower)
+    if (command and consent and kinds == ["refund"] and command[1] == order
+            and not re.search(r"\b(if|unless|don't|not|never|cancel|no)\b", lower)):
+        return order, kinds, "", "refund", "", ""
     ai = interpret(text, previous, evidence(order, kinds))
     intent = ai.intent if ai else ""
     prefix = introduction(ai.acknowledgement) if ai else ""

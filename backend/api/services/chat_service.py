@@ -1,4 +1,6 @@
+import os
 from uuid import UUID
+from store_context import read_context, project_context
 from fastapi import HTTPException
 from guardrails import InputGuardrail
 from api.database.client import get_supabase_client, get_supabase_admin_client
@@ -43,12 +45,19 @@ class ChatService:
             raise HTTPException(404, "Conversation not found.")
         if owned[0]["status"] == "pending_approval":
             raise HTTPException(409, "This return is already waiting for review.")
+        durable = (os.getenv("SUPPORT_CONTEXT") == "postgres"
+                   and os.getenv("SUPPORT_MODE", "store") == "store")
+        # Ownership and the pending-review lock have already been checked.
+        context = read_context(supabase, thread) if durable else None
         supabase.table("messages").insert({
             "conversation_id": thread, "sender": "customer", "content": content
         }).execute()
 
         # 2. Invoke Graph execution
-        res = GraphService.run_workflow(str(conversation_id), content)
+        if durable:
+            res = GraphService.run_workflow(thread, content, store_context=context)
+        else:
+            res = GraphService.run_workflow(thread, content)
         
         # 3. Check for interrupts (HITL Manager reviews)
         if res.get("status") == "interrupted":
@@ -73,7 +82,12 @@ class ChatService:
 
         # 4. Completed: Save agent response to database
         final_text = res.get("final_response", "")
+        extra = {}
+        if durable:
+            extra["support_context"] = project_context(GraphService.get_thread_state(thread).values)
+        # Commit the reply and its context together in one row.
         admin_supabase.table("messages").insert({
+            **extra,
             "conversation_id": str(conversation_id),
             "sender": "agent",
             "content": final_text

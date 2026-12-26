@@ -90,7 +90,7 @@ class OutputGuardrail:
             processed_text=masked_text
         )
 
-def run_guarded_agent(customer_input: Optional[str], config: dict) -> Dict[str, Any]:
+def run_guarded_agent(customer_input: Optional[str], config: dict, *, store_context=None) -> Dict[str, Any]:
     """Wraps the LangGraph workflow invocation with input and output guardrails, supporting checkpoints."""
     from graph import app
     
@@ -111,6 +111,7 @@ def run_guarded_agent(customer_input: Optional[str], config: dict) -> Dict[str, 
             }
         
         initial_state = {
+            **(store_context or {}),
             "customer_request": input_result.processed_text,
             "tasks": [],
             "current_task_index": 0,
