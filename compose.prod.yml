@@ -1,0 +1,25 @@
+# Standalone production configuration for a reverse proxy on the host.
+services:
+  backend:
+    build: ./backend
+    env_file: ./backend/.env
+    environment:
+      FRONTEND_ORIGINS: "${PUBLIC_WEB_ORIGIN:?Set PUBLIC_WEB_ORIGIN}"
+    ports:
+      - "127.0.0.1:8000:8000"
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        DEPLOY_TARGET: production
+        PUBLIC_WEB_ORIGIN: "${PUBLIC_WEB_ORIGIN:?Set PUBLIC_WEB_ORIGIN}"
+        NEXT_PUBLIC_API_URL: "${NEXT_PUBLIC_API_URL:?Set NEXT_PUBLIC_API_URL}"
+        NEXT_PUBLIC_SUPABASE_URL: "${NEXT_PUBLIC_SUPABASE_URL:?Set NEXT_PUBLIC_SUPABASE_URL}"
+        NEXT_PUBLIC_SUPABASE_ANON_KEY: "${NEXT_PUBLIC_SUPABASE_ANON_KEY:?Set a Supabase publishable key}"
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      - backend
+    restart: unless-stopped

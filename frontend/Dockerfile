@@ -1,4 +1,4 @@
-FROM node:20-alpine AS base
+FROM node:24-alpine AS base
 
 # Install dependencies
 FROM base AS deps
@@ -25,7 +25,10 @@ ENV NEXT_PUBLIC_SUPABASE_ANON_KEY=$NEXT_PUBLIC_SUPABASE_ANON_KEY
 # Disable Next.js telemetry if preferred
 ENV NEXT_TELEMETRY_DISABLED=1
 
-RUN npm run build
+ARG DEPLOY_TARGET=local
+ARG PUBLIC_WEB_ORIGIN
+RUN if [ "$DEPLOY_TARGET" != "local" ]; then node check-deploy.mjs; fi
+RUN npm run build -- --webpack
 
 # Run the production server
 FROM base AS runner

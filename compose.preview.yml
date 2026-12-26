@@ -1,0 +1,25 @@
+# Private preview via SSH. Use a separate Compose project from production.
+name: triager-preview
+services:
+  backend:
+    build: ./backend
+    env_file: ./backend/.env
+    environment:
+      FRONTEND_ORIGINS: http://localhost:3000
+    ports:
+      - "127.0.0.1:18000:8000"
+    restart: "no"
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        DEPLOY_TARGET: preview
+        NEXT_PUBLIC_API_URL: http://localhost:8000
+        NEXT_PUBLIC_SUPABASE_URL: "${NEXT_PUBLIC_SUPABASE_URL:?Set NEXT_PUBLIC_SUPABASE_URL}"
+        NEXT_PUBLIC_SUPABASE_ANON_KEY: "${NEXT_PUBLIC_SUPABASE_ANON_KEY:?Set a Supabase publishable key}"
+    ports:
+      - "127.0.0.1:13000:3000"
+    depends_on:
+      - backend
+    restart: "no"

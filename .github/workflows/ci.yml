@@ -75,3 +75,38 @@ jobs:
         run: npm run lint -- --max-warnings=0
       - name: Build and type-check
         run: npm run build -- --webpack
+
+  containers:
+    name: Preview containers
+    if: github.event_name != 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: https://ci.invalid
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: sb_publishable_ci_placeholder
+      NEXT_PUBLIC_API_URL: https://api.ci.invalid
+      PUBLIC_WEB_ORIGIN: https://web.ci.invalid
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - name: Validate Compose files with dummy settings
+        run: |
+          test ! -e backend/.env
+          echo 'LITELLM_LOCAL_MODEL_COST_MAP=True' > backend/.env
+          docker compose -f compose.prod.yml config --quiet
+          docker compose -f compose.preview.yml config --quiet
+      - name: Build and start preview
+        run: docker compose -f compose.preview.yml up -d --build
+      - name: Check API and login page
+        run: |
+          curl -fsS --retry 15 --retry-delay 2 --retry-all-errors --max-time 5 http://127.0.0.1:18000/health/liveness -o /tmp/live.json
+          grep -q healthy /tmp/live.json
+          curl -fsS --retry 15 --retry-delay 2 --retry-all-errors --max-time 5 http://127.0.0.1:13000/login -o /tmp/triager-login.html
+          grep -qi '<html' /tmp/triager-login.html
+      - name: Diagnose startup failures
+        if: failure()
+        run: docker compose -f compose.preview.yml logs --tail 50
+      - name: Stop preview
+        if: always()
+        run: docker compose -f compose.preview.yml down
