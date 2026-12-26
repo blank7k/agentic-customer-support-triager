@@ -2,7 +2,7 @@ import axios from "axios";
 import { supabase } from "@/lib/supabase";
 
 const api = axios.create({
-  baseURL: process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080",
+  baseURL: process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000",
   headers: {
     "Content-Type": "application/json",
   },
@@ -33,8 +33,8 @@ api.interceptors.response.use(
     if (error.response?.status === 401) {
       console.warn("Unauthorized API call detected. Signing out session...");
       try {
-        await supabase.auth.signOut();
-      } catch (e) {
+        await supabase.auth.signOut({ scope: "local" });
+      } catch {
         // ignore
       }
       if (typeof window !== "undefined") {

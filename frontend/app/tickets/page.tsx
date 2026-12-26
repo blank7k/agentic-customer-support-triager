@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import api from "@/services/api";
 import { useAuth } from "@/contexts/AuthContext";
-import { FileText, Plus, Loader2, ArrowRight, Tag, AlertCircle, Calendar } from "lucide-react";
+import { FileText, Plus, Loader2, ArrowRight, AlertCircle, Calendar } from "lucide-react";
 
 interface TicketRecord {
   id: string;
@@ -68,7 +68,7 @@ function TicketsContent() {
           setShowCreateForm(true);
         }
 
-      } catch (err: any) {
+      } catch (err) {
         console.error("Error loading tickets data:", err);
         setError("Failed to fetch support tickets history.");
       } finally {
@@ -99,7 +99,7 @@ function TicketsContent() {
       setSubject("");
       setCategory("general");
       setShowCreateForm(false);
-    } catch (err: any) {
+    } catch (err) {
       console.error("Error creating ticket:", err);
       setError("Failed to log ticket. Make sure conversation session is valid.");
     } finally {
@@ -121,14 +121,14 @@ function TicketsContent() {
   };
 
   return (
-    <div className="flex-1 max-w-4xl mx-auto w-full px-4 py-8 flex flex-col justify-start">
+    <div className="directory flex-1 max-w-4xl mx-auto w-full px-4 py-8 flex flex-col justify-start">
       
       {/* Header and Toggle form */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center border-b border-zinc-200 dark:border-zinc-800 pb-6 mb-8 gap-4 w-full">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-zinc-900 dark:text-white">Support Tickets</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-zinc-900 dark:text-white">My tickets</h1>
           <p className="text-zinc-500 dark:text-zinc-400 text-sm mt-1">
-            Create or inspect formal support tickets linked to conversation thread runs.
+            Link a chat to a new ticket or check an existing request.
           </p>
         </div>
         
@@ -152,7 +152,7 @@ function TicketsContent() {
       {showCreateForm && (
         <div className="mb-8 p-6 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-lg shadow-sm w-full">
           <h3 className="text-sm font-bold text-zinc-900 dark:text-white uppercase tracking-wider mb-4">
-            New Ticket Details
+            New Open a ticket
           </h3>
           <form onSubmit={handleCreateTicket} className="space-y-4">
             <div>
@@ -176,7 +176,7 @@ function TicketsContent() {
                 </label>
                 <select
                   value={category}
-                  onChange={(e: any) => setCategory(e.target.value)}
+                  onChange={(e) => setCategory(e.target.value as typeof category)}
                   className="w-full px-3 py-2 bg-zinc-50 dark:bg-zinc-800/50 border border-zinc-200 dark:border-zinc-800 rounded text-zinc-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-zinc-900 dark:focus:ring-white text-sm"
                 >
                   <option value="general">General Query</option>
@@ -188,7 +188,7 @@ function TicketsContent() {
 
               <div>
                 <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1.5">
-                  Select Associated Chat Session
+                  Choose a conversation
                 </label>
                 <select
                   required
@@ -199,7 +199,7 @@ function TicketsContent() {
                   <option value="">-- Choose Chat Session --</option>
                   {conversations.map((c) => (
                     <option key={c.id} value={c.id}>
-                      Session {c.id.slice(0, 8)}... ({new Date(c.created_at).toLocaleDateString()})
+                      Chat {c.id.slice(0, 8)}... ({new Date(c.created_at).toLocaleDateString()})
                     </option>
                   ))}
                 </select>
@@ -229,7 +229,7 @@ function TicketsContent() {
           <FileText className="w-12 h-12 text-zinc-300 dark:text-zinc-700 mb-3" />
           <h3 className="text-sm font-semibold text-zinc-900 dark:text-white">No tickets logged</h3>
           <p className="text-zinc-500 dark:text-zinc-400 text-xs max-w-sm mt-1 mb-6">
-            You don't have any formal support tickets registered. Start a conversation session first, then log a ticket.
+            No tickets yet. Start a chat, then link it to a ticket.
           </p>
         </div>
       ) : (
@@ -254,7 +254,7 @@ function TicketsContent() {
                     <span>{new Date(ticket.created_at).toLocaleDateString()}</span>
                     <span>•</span>
                     <span className="bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 px-1.5 py-0.5 rounded text-[10px]">
-                      Session: {ticket.conversation_id.slice(0, 8)}...
+                      Chat {ticket.conversation_id.slice(0, 8)}...
                     </span>
                   </div>
                 </div>

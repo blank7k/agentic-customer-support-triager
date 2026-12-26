@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Triager | Support lab</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,sans-serif}
+header,main,footer{max-width:1120px;margin:auto;padding:22px 26px}
+header,.line,form,nav{display:flex;align-items:center;gap:10px}
+header,.line{justify-content:space-between}
+header{padding-top:30px}
+strong{font-size:21px;letter-spacing:-.9px}
+strong span{background:#5146db;color:white;border-radius:10px;display:inline-block;text-align:center;width:34px;margin-right:9px}
+small,label,.tag{font:600 11px/1.5 ui-monospace,monospace;letter-spacing:1px;text-transform:uppercase;color:var(--muted)}
+main{display:grid;grid-template-columns:1fr 328px;gap:22px;padding-top:5px}
+article,aside{background:var(--card);border:1px solid var(--edge);border-radius:20px;overflow:hidden}
+article{display:flex;flex-direction:column;min-width:0}
+article>.line{padding:20px 24px;border-bottom:1px solid var(--edge)}
+button,input{font:inherit;border-radius:10px;border:1px solid var(--edge);background:var(--card);color:inherit;padding:10px 14px}
+button{cursor:pointer;font-weight:600;font-size:13px}
+button:hover{background:var(--soft)}
+button:focus-visible,input:focus{outline:3px solid #9692ff}
+button:disabled{opacity:.55;cursor:default}
+.primary,.user{background:#5146db;color:white;border-color:#5146db}
+.primary:hover{background:#4034b9}
+h1,h2,p{margin:0}
+h1{font-size:19px;letter-spacing:-.4px}
+h2{font-size:17px;letter-spacing:-.3px;margin:4px 0 12px}
+#thread{padding:24px;height:clamp(275px,43vh,510px);overflow:auto}
+section{margin-bottom:19px;max-width:86%;width:fit-content}
+section p{padding:13px 17px;background:var(--soft);border-radius:3px 15px 15px;white-space:pre-line;overflow-wrap:anywhere}
+section small{display:block;margin-bottom:6px}
+.mine{margin-left:auto;text-align:right}
+.user{border-radius:15px 3px 15px 15px;text-align:left}
+aside{padding:22px}
+aside button{display:block;width:100%;text-align:left;margin:9px 0;padding:12px}
+aside button small{display:block;color:var(--accent);margin-bottom:3px}
+aside p,footer,article .note{font-size:13px;color:var(--muted)}
+hr{border:0;border-top:1px solid var(--edge);margin:22px 0}
+form{padding:14px 20px 8px;margin-top:auto}
+input{min-width:0;flex:1}
+.note{padding:0 20px 18px}
+#review{background:var(--soft);padding:16px;border-radius:12px;margin:12px 18px}
+nav{margin-top:10px}
+.tag{background:#ddf4e9;color:#075f4f;border-radius:30px;padding:5px 12px}
+footer{padding-top:0}
+a{color:var(--accent)}
+#trace{padding-left:19px;font-size:14px}
+li{padding:4px}
+li::marker{color:var(--accent)}
+#hint{color:var(--muted)}
+
+@media(max-width:760px){main{display:flex;flex-direction:column;gap:12px}
+main,header,footer{padding:12px}
+header small{display:none}
+#thread{height:34vh;padding:15px}
+aside{padding:14px}
+article>.line{padding:13px}
+section{max-width:95%}
+form{padding:10px}
+input{font-size:16px}
+aside button{padding:8px}
+.note{padding:0 12px 12px}
+}
+
+
+:root{--bg:#f6f7fc;--ink:#171a34;--muted:#606783;--card:white;--edge:#e3e6f0;--soft:#eeedff;--accent:#5145db;color-scheme:light}
+:root[data-theme=dark]{--bg:#0d1221;--ink:#f1f3ff;--muted:#abb7d2;--card:#151d31;--edge:#303b56;--soft:#262b50;--accent:#b2acff;color-scheme:dark}
+body{font-family:Inter,"Segoe UI",system-ui,sans-serif}
+strong{display:flex;align-items:center}
+strong span{height:34px;border-radius:50%;background:radial-gradient(circle at 30% 20%,white,transparent 25%),radial-gradient(circle at 78% 75%,#69f6ff,transparent 38%),conic-gradient(#77daff,#4337fc,#943dfd,#77daff);box-shadow:0 4px 14px #5541ff40}
+header small{margin-right:auto}
+article,aside{box-shadow:0 6px 24px #20205408}
+article>.line{background:radial-gradient(ellipse at 90% 160%,#32ceff,transparent 50%),linear-gradient(110deg,#191a50,#4840c6,#7562fb);color:white;padding-block:26px}
+.tag{color:white;background:#ffffff21;border:1px solid #ffffff4a}
+aside button:hover{border-color:var(--accent)}
+summary{cursor:pointer;color:var(--accent);font-size:14px}
+#trace li::marker{font-weight:700}
+#review{border:1px solid var(--accent)}
+#theme{font-size:18px;line-height:20px;padding:10px}
+@media(max-width:760px){strong{margin-right:auto}h1{font-size:17px}header{gap:6px}.tag{font-size:10px;padding:4px 7px}}
+@media(prefers-reduced-motion:no-preference){strong span{animation:drift 6s ease-in-out infinite}@keyframes drift{50%{transform:rotate(22deg) translateY(-2px)}}}
+</style>
+<header><strong><span aria-hidden="true"></span>Triager.io</strong><small>Store support &nbsp; / &nbsp; interactive demo</small><button id="theme" aria-label="Toggle theme"></button><button id="clear">New chat</button></header>
+<main><article><div class="line"><h1>How can we help?</h1><span class="tag" id="status">Ready</span></div>
+<div id="thread" role="log" aria-live="polite"></div>
+<div hidden id="review"><b>Simulate a manager decision</b><p>Returns over $70 need review. Choose a decision to see the customer reply.</p><nav><button class="primary" id="yes">Approve return</button><button id="no">Decline</button></nav></div>
+<form><input id="msg" aria-label="Support message" maxlength="500" placeholder="Ask about your order..." required><button class="primary" id="send">Send &rarr;</button></form>
+<p class="note" id="hint">Fictional orders 1042–1051. Try “Refund 1046” for an expired return. Keep personal information out of chat.</p></article>
+<aside><label>Sample orders</label><h2>Try a customer request</h2><div id="samples"></div>
+<details><summary>More sample orders</summary><p id="extra"></p></details>
+<hr><label>Agent activity</label><h2 id="title">Waiting for a message</h2><ol id="trace"></ol><p id="summary">Send a message to see which departments handle it and why a review might be required.</p></aside></main>
+<footer>Local simulation &middot; Uses the same sample records and routing patterns as the Python service. No live model, payments or account access. <a hidden id="login" href="/login">Sign in to the full app</a></footer>
+<script>
+const data=__DATA__;
+const $=id=>document.getElementById(id);
+function theme(dark){
+ document.documentElement.dataset.theme=dark?'dark':'light';
+ $('theme').textContent=dark?'☀':'☾';
+ $('theme').setAttribute('aria-pressed',String(dark));
+}
+theme(matchMedia('(prefers-color-scheme: dark)').matches);
+$('theme').onclick=()=>theme(document.documentElement.dataset.theme!=='dark');
+let topic="",current="",waiting=[],pending=false;
+function bubble(text,mine=false){
+ const group=document.createElement('section'),tag=document.createElement('small'),body=document.createElement('p');
+ tag.textContent=mine?'You':'Store support'; body.textContent=text;
+ if(mine){group.className='mine';body.className='user'}
+ group.append(tag,body);$('thread').append(group);$('thread').scrollTop=$('thread').scrollHeight;
+}
+function stage(status,steps,summary){
+ $('status').textContent=status;$('title').textContent=current?'Order '+current:'Order lookup';
+ $('trace').replaceChildren();for(const step of steps){const li=document.createElement('li');li.textContent=step;$('trace').append(li)}
+ $('summary').textContent=summary;$('review').hidden=!pending;
+ for(const b of document.querySelectorAll('#samples button,#msg,#send'))b.disabled=pending;
+}
+function start(){
+ topic='';current='';waiting=[];pending=false;$('thread').replaceChildren();$('msg').value='';
+ stage('Ready',[],'Send a message to see how your request is handled.');
+ bubble("Hi! I can help with deliveries, charges and returns. Try a sample order or tell me what happened.");
+}
+function send(raw){
+ const text=raw.trim();if(!text||pending)return;
+ $('msg').value='';
+ if(/@|(?:\d[ -]?){10,}/.test(text)){bubble("Please send only the order number and issue. Leave out emails, phone numbers and payment details.");return}
+ bubble(text,true);
+ const previous=topic;topic='';
+ const match=key=>new RegExp(data.guide[key],'i').test(text.replace(/\u2019/g,"'"));
+ const ids=[...new Set(Array.from(text.matchAll(/\b(?:ord[- ]?)?(\d{3,9})\b/gi),m=>m[1]))];
+ let kinds=Object.keys(data.rules).filter(k=>new RegExp(data.rules[k],'i').test(text));
+ if(/\b(refund status|status of (my )?refund|where.s (my )?refund|where is (my )?refund|when .*refund|no refund|don.t (want|need) (a )?refund)\b/i.test(text)){
+  waiting=[];current='';stage('Status',[],'No new return created.');return bubble("I can't verify a refund payment in this demo. Check your ticket history for a manager decision. I haven't requested another return.")
+ }
+ if(ids.length>1){current='';waiting=[];stage('Clarify',[],'Multiple orders detected.');return bubble(data.multi)}
+ if(ids.length)current=ids[0];
+ if(!kinds.length&&ids.length)kinds=waiting;
+ if(current&&!data.orders[current]){current='';waiting=kinds;stage('Check ID',[],'No matching order.');return bubble(data.unknown)}
+ const idOnly=/^(?:order\s+)?(?:ord[- ]?)?\d{3,9}[.! ]*$/i.test(text);
+ if(data.orders[current]?.transit&&(previous==='shipping'||kinds.includes('shipping'))&&match('late')&&kinds.every(k=>k==='shipping')){
+  topic='shipping';stage('Next step',['Delivery estimate: '+data.orders[current].eta],'No ticket was opened.');const order=data.orders[current];
+  const next=order.sections.shipping.at(-1);
+  return bubble(previous==='shipping'&&!ids.length
+    ? 'The delivery estimate is '+order.eta+'. '+next
+    : order.shipping)
+ }
+ if(match('negative')){waiting=[];stage('Clarify',[],'No return requested.');return bubble("I haven't requested a return.")}
+ if(kinds.includes('refund')&&!(match('request')&&!match('question')||idOnly&&previous==='request')){
+  topic='policy';waiting=current?[]:['refund'];stage('Eligibility',[],'No return requested.');
+  return bubble(current?data.orders[current].refund+(data.orders[current].expired||data.orders[current].transit?' No return was submitted.':data.guide.confirm):data.ask)
+ }
+ topic=kinds.includes('refund')?'request':kinds[0]||'';
+ if(!kinds.length){stage('Clarify',[],'Waiting for an issue.');return bubble(data.help)}
+ if(!current){waiting=kinds;stage('Need ID',kinds,'Waiting for an order number.');return bubble((match("upset")?data.guide.empathy:"")+data.ask)}
+ waiting=[];const order=data.orders[current];pending=kinds.includes('refund')&&order.review;
+ stage(pending?'In review':'Answered',[order.item+' / $'+order.amount,...kinds.map(k=>({shipping:'Checked delivery scan',billing:'Checked payment history',refund:'Checked return eligibility'})[k])],pending?'$'+order.amount+' exceeds the $70 review threshold.':'You can ask a follow-up about this order.');
+ bubble(kinds.map(k=>order[k]).join('\n\n'));
+}
+function decide(ok){if(!pending)return;pending=false;stage('Reviewed',['Manager '+(ok?'approved':'declined')+' the return'],'Decision recorded in this chat only.');bubble(ok?data.orders[current].approved:data.orders[current].declined)}
+for(const [id,q] of [['1042','Where is my order 1042?'],['1044','I was charged twice for 1044'],['1043','My headphones broke. Please refund order 1043.']]){
+ const btn=document.createElement('button'),label=document.createElement('small');label.textContent='#'+id+' / '+data.orders[id].item;
+ btn.append(label,q);btn.onclick=()=>{send(q);$('thread').scrollIntoView({block:'nearest'})};$('samples').append(btn);
+}
+$('extra').textContent=Object.entries(data.orders).filter(([id])=>!['1042','1043','1044'].includes(id)).map(([id,o])=>id+' / '+o.item+' ($'+o.amount+')').join(' | ');
+$('yes').onclick=()=>decide(true);$('no').onclick=()=>decide(false);$('clear').onclick=start;
+document.querySelector('form').onsubmit=e=>{e.preventDefault();send($('msg').value)};
+$('login').hidden=location.pathname!='/demo.html';start();
+</script></html>

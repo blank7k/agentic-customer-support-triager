@@ -11,6 +11,8 @@ def verify_and_decode_jwt(token: str) -> Optional[Dict[str, Any]]:
     """
     # 1. Local verification attempt
     try:
+        if not settings.JWT_SECRET_KEY:
+            raise jwt.InvalidTokenError("Local verification disabled")
         payload = jwt.decode(
             token, 
             settings.JWT_SECRET_KEY, 

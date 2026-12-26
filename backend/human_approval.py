@@ -10,18 +10,13 @@ def human_approval_node(state: AgentState) -> Dict[str, Any]:
     results = list(state.get("results", []))
     
     # Locate the active refund task
-    target_task_idx = None
-    for i in reversed(range(len(tasks))):
-        if tasks[i]["agent"] == AgentType.REFUND:
-            target_task_idx = i
-            break
-            
-    if target_task_idx is None:
-        print("Warning: No refund task found in state during approval step.")
-        return {
-            "approval_required": False
-        }
-        
+    # refund_node advances the cursor before pausing for review.
+    target_task_idx = state["current_task_index"] - 1
+    if (not 0 <= target_task_idx < len(tasks)
+            or tasks[target_task_idx]["agent"] != AgentType.REFUND
+            or status not in {"approved", "rejected"}):
+        raise ValueError("No valid decision for the active refund")
+
     task_id = tasks[target_task_idx]["id"]
     
     # Locate the corresponding task execution ledger result
@@ -32,11 +27,8 @@ def human_approval_node(state: AgentState) -> Dict[str, Any]:
             break
             
     if result_idx is None:
-        print("Warning: No task result found matching refund task ID.")
-        return {
-            "approval_required": False
-        }
-        
+        raise ValueError("Missing refund result")
+
     if status == "approved":
         print(f"Human Approval GRANTED for task {task_id}.")
         tasks[target_task_idx]["status"] = "completed"

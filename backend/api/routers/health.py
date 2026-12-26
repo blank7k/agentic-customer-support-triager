@@ -1,6 +1,6 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, Response
 from api.schemas.common import HealthStatus
-from api.database.client import get_supabase_client
+from api.database.client import get_supabase_admin_client
 import time
 
 router = APIRouter(prefix="/health", tags=["Health"])
@@ -11,21 +11,18 @@ def get_liveness():
     return HealthStatus(status="healthy")
 
 @router.get("/readiness", response_model=HealthStatus)
-def get_readiness():
-    """Readiness probe checking connection status to the Supabase PostgreSQL backend."""
-    start_time = time.perf_counter()
-    details = {}
-    
+def get_readiness(response: Response):
+    """Check the backend's own database access without reading any customer rows."""
+    start = time.perf_counter()
     try:
-        supabase = get_supabase_client()
-        # Query profiles table structure for test read connectivity
-        response = supabase.table("profiles").select("id").limit(1).execute()
-        details["supabase_db"] = "connected"
-    except Exception as e:
-        details["supabase_db"] = f"error: {str(e)}"
-        
-    latency = time.perf_counter() - start_time
-    details["latency_seconds"] = latency
-    
-    status = "ready" if "error" not in str(details) else "unready"
-    return HealthStatus(status=status, details=details)
+        # Anonymous table access is deliberately disabled. Keep this query fixed.
+        get_supabase_admin_client().table("conversations").select("id").limit(0).execute()
+    except Exception:
+        response.status_code = 503
+        status, db = "unready", "unavailable"
+    else:
+        status, db = "ready", "connected"
+    return HealthStatus(status=status, details={
+        "supabase_db": db,
+        "latency_seconds": time.perf_counter() - start,
+    })

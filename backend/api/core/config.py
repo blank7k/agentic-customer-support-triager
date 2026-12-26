@@ -15,6 +15,6 @@ class Settings:
     SUPABASE_SERVICE_ROLE_KEY: str = os.getenv("SUPABASE_SERVICE_ROLE_KEY", "") # For admin trigger overrides
     
     # JWT Decryption fallback secret if signature needs local decode verification
-    JWT_SECRET_KEY: str = os.getenv("JWT_SECRET_KEY", "fallback_jwt_secret_key_change_me")
+    JWT_SECRET_KEY: str = os.getenv("JWT_SECRET_KEY", "")
 
 settings = Settings()

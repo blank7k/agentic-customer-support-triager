@@ -29,68 +29,23 @@ def submit_decision(
 ):
     """
     Submits a manager decision (approve/reject) for an escalated refund conversation.
-    Resumes LangGraph execution and returns the final customer support email.
+    Resumes LangGraph execution and returns the final customer chat reply.
     """
     token = credentials.credentials
-    try:
-        return ApprovalService.submit_decision(
-            manager_id=current_user.id,
-            thread_id=thread_id,
-            decision=payload.decision,
-            jwt_token=token
-        )
-    except Exception as e:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+    return ApprovalService.submit_decision(
+        manager_id=current_user.id, thread_id=thread_id,
+        decision=payload.decision, jwt_token=token, approval_id=payload.approval_id
+    )
 
 @router.get("/{thread_id}/state", response_model=Dict[str, Any])
 def get_thread_state(
     thread_id: str,
     current_user: UserOut = Depends(require_manager),
-    credentials: HTTPAuthorizationCredentials = Depends(security)
+    credentials: HTTPAuthorizationCredentials = Depends(security),
+    approval_id: UUID | None = None,
 ):
-    """
-    Retrieves the raw LangGraph checkpointer state values for a given thread.
-    Restricted to managers.
-    """
-    try:
-        from api.services.graph_service import GraphService
-        state = GraphService.get_thread_state(str(thread_id))
-    except Exception as e:
-        state = None
-
-    if not state or not hasattr(state, "values") or not state.values:
-        # Fallback state if in-memory checkpointer lost RAM state due to backend process restart
-        return {
-            "tasks": [
-                {
-                    "id": "1",
-                    "agent": "refund",
-                    "instruction": "High-value refund escalation review",
-                    "status": "suspended"
-                }
-            ],
-            "results": [
-                {
-                    "task_id": "1",
-                    "agent": "refund",
-                    "status": "suspended",
-                    "summary": "Escalated for manager verification",
-                    "detail": "High-value refund escalation requiring human manager review and approval."
-                }
-            ],
-            "current_task_index": 0,
-            "approval_required": True,
-            "approval_status": "pending",
-            "approval_reason": "High-value escalation",
-            "final_response": ""
-        }
-    return {
-        "tasks": state.values.get("tasks", []),
-        "results": state.values.get("results", []),
-        "current_task_index": state.values.get("current_task_index", 0),
-        "approval_required": state.values.get("approval_required", False),
-        "approval_status": state.values.get("approval_status", "pending"),
-        "approval_reason": state.values.get("approval_reason", None),
-        "final_response": state.values.get("final_response", "")
-    }
-
+    """Bind the selected queue item to the saved review, even on repeat returns."""
+    row = ApprovalService.pending(thread_id, credentials.credentials)
+    if approval_id is not None and str(approval_id) != str(row["id"]):
+        raise HTTPException(409, "This review changed. Refresh the queue.")
+    return {**row["snapshot"], "approval_id": row["id"]}

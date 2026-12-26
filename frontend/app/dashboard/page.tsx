@@ -11,7 +11,6 @@ import {
   FileText,
   Plus,
   Loader2,
-  Calendar,
   AlertCircle,
   Tag,
   ShieldAlert,
@@ -64,7 +63,7 @@ export default function CustomerDashboardPage() {
         if (ticketErr) throw ticketErr;
         setTickets(ticketData || []);
 
-      } catch (err: any) {
+      } catch (err) {
         console.error("Error fetching dashboard data:", err);
         setError("Failed to sync dashboard updates.");
       } finally {
@@ -82,7 +81,7 @@ export default function CustomerDashboardPage() {
       router.push(`/chat/${res.data.conversation_id}`);
     } catch (err) {
       console.error("Error creating chat:", err);
-      setError("Failed to initialize support chat. Make sure API is running.");
+      setError("We couldn't start a chat. Check your connection and try again.");
       setCreatingChat(false);
     }
   };
@@ -107,24 +106,25 @@ export default function CustomerDashboardPage() {
     return (
       <div className="flex-1 flex flex-col items-center justify-center min-h-[50vh]">
         <Loader2 className="w-8 h-8 animate-spin text-zinc-600 dark:text-zinc-400 mb-2" />
-        <p className="text-zinc-500 dark:text-zinc-400 text-xs">Syncing your workspace dashboard...</p>
+        <p className="text-zinc-500 dark:text-zinc-400 text-xs">Loading your workspace…</p>
       </div>
     );
   }
 
   return (
-    <div className="flex-1 max-w-6xl mx-auto w-full px-4 py-8 space-y-8">
+    <div className="workspace">
       
-      {/* Intro Header */}
-      <div className="border-b border-zinc-200 dark:border-zinc-800 pb-6">
-        <h1 className="text-2xl font-bold tracking-tight text-zinc-900 dark:text-white">
-          Welcome back, {user?.email?.split("@")[0]}
-        </h1>
-        <p className="text-zinc-500 dark:text-zinc-400 text-sm mt-1">
-          Review recent activities, active support tickets, and direct chat channels.
-        </p>
+      <div className="hero">
+        <div className="hero-art" aria-hidden="true"><span className="orb"/></div>
+        <div className="relative">
+          <div className="eyebrow">Customer support</div>
+          <h1>Hi, {user?.user_metadata?.full_name?.split?.(" ")[0] || user?.email?.split("@")[0]}</h1>
+          <p>How can we help with your order?</p>
+          <button className="cta" disabled={creatingChat} onClick={handleStartNewChat}>
+            {creatingChat ? "Starting…" : "Start a chat"} <ArrowRight size={16}/>
+          </button>
+        </div>
       </div>
-
       {error && (
         <div className="p-4 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900/50 rounded flex items-start space-x-2 text-red-600 dark:text-red-400 text-sm">
           <AlertCircle className="w-4 h-4 mt-0.5 flex-shrink-0" />
@@ -141,9 +141,9 @@ export default function CustomerDashboardPage() {
             <div className="w-10 h-10 rounded-md bg-zinc-50 dark:bg-zinc-800 text-zinc-900 dark:text-white flex items-center justify-center mb-4">
               <MessageSquare className="w-5 h-5" />
             </div>
-            <h3 className="text-sm font-semibold text-zinc-900 dark:text-white">Support Live Chat</h3>
+            <h3 className="text-sm font-semibold text-zinc-900 dark:text-white">Order tracking</h3>
             <p className="text-zinc-500 dark:text-zinc-400 text-xs mt-1 mb-6 leading-relaxed">
-              Open a real-time WebSocket communication stream to route refund queries or trace tracking details.
+              Have your order number ready to check delivery updates.
             </p>
           </div>
           <button
@@ -152,7 +152,7 @@ export default function CustomerDashboardPage() {
             className="flex items-center justify-center space-x-2 w-full py-2 bg-zinc-900 hover:bg-zinc-800 dark:bg-white dark:hover:bg-zinc-100 text-white dark:text-zinc-900 font-semibold rounded text-sm transition-colors disabled:opacity-50"
           >
             {creatingChat ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
-            <span>Start Live Chat</span>
+            <span>Track an order</span>
           </button>
         </div>
 
@@ -162,9 +162,9 @@ export default function CustomerDashboardPage() {
             <div className="w-10 h-10 rounded-md bg-zinc-50 dark:bg-zinc-800 text-zinc-900 dark:text-white flex items-center justify-center mb-4">
               <FileText className="w-5 h-5" />
             </div>
-            <h3 className="text-sm font-semibold text-zinc-900 dark:text-white">Create Support Ticket</h3>
+            <h3 className="text-sm font-semibold text-zinc-900 dark:text-white">Support tickets</h3>
             <p className="text-zinc-500 dark:text-zinc-400 text-xs mt-1 mb-6 leading-relaxed">
-              Log a formal support issue. Executed routing plans and policy retrieved results will be saved.
+              Link your conversation so support can see what happened.
             </p>
           </div>
           <Link
@@ -182,16 +182,16 @@ export default function CustomerDashboardPage() {
             <div className="w-10 h-10 rounded-md bg-zinc-50 dark:bg-zinc-800 text-zinc-900 dark:text-white flex items-center justify-center mb-4">
               <ShieldAlert className="w-5 h-5" />
             </div>
-            <h3 className="text-sm font-semibold text-zinc-900 dark:text-white">Verification Status</h3>
+            <h3 className="text-sm font-semibold text-zinc-900 dark:text-white">Returns and refunds</h3>
             <p className="text-zinc-500 dark:text-zinc-400 text-xs mt-1 mb-6 leading-relaxed">
-              Verify pending refund triggers or shipping policies executed dynamically in the background ledger.
+              Check a return policy or follow up on a manager decision in your chats.
             </p>
           </div>
           <Link
-            href="/tickets"
+            href="/chat"
             className="flex items-center justify-center space-x-2 w-full py-2 border border-zinc-200 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-800 text-zinc-900 dark:text-white font-semibold rounded text-sm transition-colors"
           >
-            <span>View Activities</span>
+            <span>View chats</span>
             <ArrowRight className="w-4 h-4" />
           </Link>
         </div>

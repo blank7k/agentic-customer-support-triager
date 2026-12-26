@@ -16,3 +16,4 @@ frontend/.env.local
 *.log
 
 *.tar
+frontend/.next-backup-*/

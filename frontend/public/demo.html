@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Triager | Support lab</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,sans-serif}
+header,main,footer{max-width:1120px;margin:auto;padding:22px 26px}
+header,.line,form,nav{display:flex;align-items:center;gap:10px}
+header,.line{justify-content:space-between}
+header{padding-top:30px}
+strong{font-size:21px;letter-spacing:-.9px}
+strong span{background:#5146db;color:white;border-radius:10px;display:inline-block;text-align:center;width:34px;margin-right:9px}
+small,label,.tag{font:600 11px/1.5 ui-monospace,monospace;letter-spacing:1px;text-transform:uppercase;color:var(--muted)}
+main{display:grid;grid-template-columns:1fr 328px;gap:22px;padding-top:5px}
+article,aside{background:var(--card);border:1px solid var(--edge);border-radius:20px;overflow:hidden}
+article{display:flex;flex-direction:column;min-width:0}
+article>.line{padding:20px 24px;border-bottom:1px solid var(--edge)}
+button,input{font:inherit;border-radius:10px;border:1px solid var(--edge);background:var(--card);color:inherit;padding:10px 14px}
+button{cursor:pointer;font-weight:600;font-size:13px}
+button:hover{background:var(--soft)}
+button:focus-visible,input:focus{outline:3px solid #9692ff}
+button:disabled{opacity:.55;cursor:default}
+.primary,.user{background:#5146db;color:white;border-color:#5146db}
+.primary:hover{background:#4034b9}
+h1,h2,p{margin:0}
+h1{font-size:19px;letter-spacing:-.4px}
+h2{font-size:17px;letter-spacing:-.3px;margin:4px 0 12px}
+#thread{padding:24px;height:clamp(275px,43vh,510px);overflow:auto}
+section{margin-bottom:19px;max-width:86%;width:fit-content}
+section p{padding:13px 17px;background:var(--soft);border-radius:3px 15px 15px;white-space:pre-line;overflow-wrap:anywhere}
+section small{display:block;margin-bottom:6px}
+.mine{margin-left:auto;text-align:right}
+.user{border-radius:15px 3px 15px 15px;text-align:left}
+aside{padding:22px}
+aside button{display:block;width:100%;text-align:left;margin:9px 0;padding:12px}
+aside button small{display:block;color:var(--accent);margin-bottom:3px}
+aside p,footer,article .note{font-size:13px;color:var(--muted)}
+hr{border:0;border-top:1px solid var(--edge);margin:22px 0}
+form{padding:14px 20px 8px;margin-top:auto}
+input{min-width:0;flex:1}
+.note{padding:0 20px 18px}
+#review{background:var(--soft);padding:16px;border-radius:12px;margin:12px 18px}
+nav{margin-top:10px}
+.tag{background:#ddf4e9;color:#075f4f;border-radius:30px;padding:5px 12px}
+footer{padding-top:0}
+a{color:var(--accent)}
+#trace{padding-left:19px;font-size:14px}
+li{padding:4px}
+li::marker{color:var(--accent)}
+#hint{color:var(--muted)}
+
+@media(max-width:760px){main{display:flex;flex-direction:column;gap:12px}
+main,header,footer{padding:12px}
+header small{display:none}
+#thread{height:34vh;padding:15px}
+aside{padding:14px}
+article>.line{padding:13px}
+section{max-width:95%}
+form{padding:10px}
+input{font-size:16px}
+aside button{padding:8px}
+.note{padding:0 12px 12px}
+}
+
+
+:root{--bg:#f6f7fc;--ink:#171a34;--muted:#606783;--card:white;--edge:#e3e6f0;--soft:#eeedff;--accent:#5145db;color-scheme:light}
+:root[data-theme=dark]{--bg:#0d1221;--ink:#f1f3ff;--muted:#abb7d2;--card:#151d31;--edge:#303b56;--soft:#262b50;--accent:#b2acff;color-scheme:dark}
+body{font-family:Inter,"Segoe UI",system-ui,sans-serif}
+strong{display:flex;align-items:center}
+strong span{height:34px;border-radius:50%;background:radial-gradient(circle at 30% 20%,white,transparent 25%),radial-gradient(circle at 78% 75%,#69f6ff,transparent 38%),conic-gradient(#77daff,#4337fc,#943dfd,#77daff);box-shadow:0 4px 14px #5541ff40}
+header small{margin-right:auto}
+article,aside{box-shadow:0 6px 24px #20205408}
+article>.line{background:radial-gradient(ellipse at 90% 160%,#32ceff,transparent 50%),linear-gradient(110deg,#191a50,#4840c6,#7562fb);color:white;padding-block:26px}
+.tag{color:white;background:#ffffff21;border:1px solid #ffffff4a}
+aside button:hover{border-color:var(--accent)}
+summary{cursor:pointer;color:var(--accent);font-size:14px}
+#trace li::marker{font-weight:700}
+#review{border:1px solid var(--accent)}
+#theme{font-size:18px;line-height:20px;padding:10px}
+@media(max-width:760px){strong{margin-right:auto}h1{font-size:17px}header{gap:6px}.tag{font-size:10px;padding:4px 7px}}
+@media(prefers-reduced-motion:no-preference){strong span{animation:drift 6s ease-in-out infinite}@keyframes drift{50%{transform:rotate(22deg) translateY(-2px)}}}
+</style>
+<header><strong><span aria-hidden="true"></span>Triager.io</strong><small>Store support &nbsp; / &nbsp; interactive demo</small><button id="theme" aria-label="Toggle theme"></button><button id="clear">New chat</button></header>
+<main><article><div class="line"><h1>How can we help?</h1><span class="tag" id="status">Ready</span></div>
+<div id="thread" role="log" aria-live="polite"></div>
+<div hidden id="review"><b>Simulate a manager decision</b><p>Returns over $70 need review. Choose a decision to see the customer reply.</p><nav><button class="primary" id="yes">Approve return</button><button id="no">Decline</button></nav></div>
+<form><input id="msg" aria-label="Support message" maxlength="500" placeholder="Ask about your order..." required><button class="primary" id="send">Send &rarr;</button></form>
+<p class="note" id="hint">Fictional orders 1042–1051. Try “Refund 1046” for an expired return. Keep personal information out of chat.</p></article>
+<aside><label>Sample orders</label><h2>Try a customer request</h2><div id="samples"></div>
+<details><summary>More sample orders</summary><p id="extra"></p></details>
+<hr><label>Agent activity</label><h2 id="title">Waiting for a message</h2><ol id="trace"></ol><p id="summary">Send a message to see which departments handle it and why a review might be required.</p></aside></main>
+<footer>Local simulation &middot; Uses the same sample records and routing patterns as the Python service. No live model, payments or account access. <a hidden id="login" href="/login">Sign in to the full app</a></footer>
+<script>
+const data={"guide": {"late": "\\b(what if|if it|if my|still not here|still waiting|past 8|not here|hasn't arrived|doesn't arrive|didn't arrive|never arrives|doesn't show up|not delivered)\\b", "upset": "\\b(nobody is responding|(?:nobody|no one) (?:has )?(?:replied|responded)|hell|angry|frustrated|unacceptable|ridiculous|upset|waiting for .* days)\\b", "question": "\\b(how|what|can i|could i|am i|would i|is it|is this|eligible|policy|window|requirements|do i|may i|can you explain)\\b", "request": "\\b(please (?:issue |start |process |a )?|i (?:want|need|would like|'d like) (?:to |a |my )*|(?:request|start|process|issue|confirm) (?:a |my )*|^)(refund|return|exchange)\\b", "negative": "\\b(no|don't|do not|never|not asking for|don't need|don't want|do not want|cancel|not requesting) (?:a |to |my |the )*(return|refund|exchange)\\b", "empathy": "I'm sorry you've had to wait. ", "next": "If your backpack hasn't arrived by 8 pm tomorrow, open a shipping ticket for order 1042 and ask support to check the latest carrier scan. If that deadline has passed, you can open the ticket now.", "confirm": " I haven't started a return. To request one, reply 'Please refund' with the order number."}, "orders": {"1042": {"item": "Canvas backpack", "amount": "54", "transit": true, "expired": false, "duplicate": false, "review": false, "status": "Your backpack is at the Mumbai sorting hub", "eta": "tomorrow by 8 pm", "delay": "Weather delayed delivery by a day", "sections": {"shipping": ["Your backpack is at the Mumbai sorting hub", "Weather delayed delivery by a day", "The carrier expects it tomorrow by 8 pm", "If it misses that deadline, open a shipping ticket for order 1042 and ask for the latest carrier scan."], "billing": ["One $54 payment cleared for the backpack", "Is any second entry pending or settled?"]}, "shipping": "Your backpack is at the Mumbai sorting hub. Weather delayed delivery by a day. The carrier expects it tomorrow by 8 pm. If it misses that deadline, open a shipping ticket for order 1042 and ask for the latest carrier scan.", "billing": "One $54 payment cleared for the backpack. Is any second entry pending or settled?", "refund": "Your backpack is at the Mumbai sorting hub. Wait for delivery before requesting a return. The 10-day window begins at delivery.", "approved": "The manager approved your $54 return for order 1042 (Canvas backpack). This demo does not transfer money.", "declined": "The manager declined the return for order 1042. No refund was issued. You can open a support ticket for another review."}, "1043": {"item": "Studio headphones", "amount": "89", "transit": false, "expired": false, "duplicate": false, "review": true, "status": "The carrier marked the headphones delivered yesterday at reception", "eta": null, "delay": null, "sections": {"shipping": ["The carrier marked the headphones delivered yesterday at reception", "Have you checked that location?"], "billing": ["One $89 payment cleared for the headphones", "Is any second entry pending or settled?"]}, "shipping": "The carrier marked the headphones delivered yesterday at reception. Have you checked that location?", "billing": "One $89 payment cleared for the headphones. Is any second entry pending or settled?", "refund": "The carrier marked the headphones delivered yesterday at reception. The $89 return needs manager approval. No money has moved.", "approved": "The manager approved your $89 return for order 1043 (Studio headphones). This demo does not transfer money.", "declined": "The manager declined the return for order 1043. No refund was issued. You can open a support ticket for another review."}, "1044": {"item": "Running shoes", "amount": "48", "transit": false, "expired": false, "duplicate": true, "review": false, "status": "The carrier marked the shoes delivered 3 days ago at the front desk", "eta": null, "delay": null, "sections": {"shipping": ["The carrier marked the shoes delivered 3 days ago at the front desk", "Have you checked that location?"], "billing": ["I found two settled $48 payments for one pair of shoes", "Please open a billing ticket for order 1044 to verify the second payment. Leave out card details."]}, "shipping": "The carrier marked the shoes delivered 3 days ago at the front desk. Have you checked that location?", "billing": "I found two settled $48 payments for one pair of shoes. Please open a billing ticket for order 1044 to verify the second payment. Leave out card details.", "refund": "The carrier marked the shoes delivered 3 days ago at the front desk. Open a return ticket for order 1044. Keep the shoes unworn with their tags.", "approved": "The manager approved your $48 return for order 1044 (Running shoes). This demo does not transfer money.", "declined": "The manager declined the return for order 1044. No refund was issued. You can open a support ticket for another review."}, "1045": {"item": "USB-C docking station", "amount": "70", "transit": false, "expired": false, "duplicate": false, "review": false, "status": "The carrier marked the dock delivered 2 days ago at the parcel locker", "eta": null, "delay": null, "sections": {"shipping": ["The carrier marked the dock delivered 2 days ago at the parcel locker", "Have you checked that location?"], "billing": ["One $70 payment cleared for the dock", "Is any second entry pending or settled?"]}, "shipping": "The carrier marked the dock delivered 2 days ago at the parcel locker. Have you checked that location?", "billing": "One $70 payment cleared for the dock. Is any second entry pending or settled?", "refund": "The carrier marked the dock delivered 2 days ago at the parcel locker. Open a return ticket for order 1045.", "approved": "The manager approved your $70 return for order 1045 (USB-C docking station). This demo does not transfer money.", "declined": "The manager declined the return for order 1045. No refund was issued. You can open a support ticket for another review."}, "1046": {"item": "Mechanical keyboard", "amount": "109.99", "transit": false, "expired": true, "duplicate": false, "review": false, "status": "The carrier marked the keyboard delivered 14 days ago at the front desk", "eta": null, "delay": null, "sections": {"shipping": ["The carrier marked the keyboard delivered 14 days ago at the front desk", "Have you checked that location?"], "billing": ["One $109.99 payment cleared for the keyboard", "Is any second entry pending or settled?"]}, "shipping": "The carrier marked the keyboard delivered 14 days ago at the front desk. Have you checked that location?", "billing": "One $109.99 payment cleared for the keyboard. Is any second entry pending or settled?", "refund": "The carrier marked the keyboard delivered 14 days ago at the front desk. The 10-day return window has closed. Open a ticket if the delivery date is incorrect.", "approved": "The manager approved your $109.99 return for order 1046 (Mechanical keyboard). This demo does not transfer money.", "declined": "The manager declined the return for order 1046. No refund was issued. You can open a support ticket for another review."}, "1047": {"item": "Portable speaker", "amount": "129.50", "transit": false, "expired": false, "duplicate": false, "review": true, "status": "The carrier marked the speaker delivered 4 days ago at the security desk", "eta": null, "delay": null, "sections": {"shipping": ["The carrier marked the speaker delivered 4 days ago at the security desk", "Have you checked that location?"], "billing": ["One $129.50 payment cleared for the speaker", "Is any second entry pending or settled?"]}, "shipping": "The carrier marked the speaker delivered 4 days ago at the security desk. Have you checked that location?", "billing": "One $129.50 payment cleared for the speaker. Is any second entry pending or settled?", "refund": "The carrier marked the speaker delivered 4 days ago at the security desk. The $129.50 return needs manager approval. No money has moved.", "approved": "The manager approved your $129.50 return for order 1047 (Portable speaker). This demo does not transfer money.", "declined": "The manager declined the return for order 1047. No refund was issued. You can open a support ticket for another review."}, "1048": {"item": "Travel monitor", "amount": "189", "transit": true, "expired": false, "duplicate": false, "review": false, "status": "Your monitor is at the Pune sorting hub", "eta": "Friday by 6 pm", "delay": "A missed connection delayed delivery by a day", "sections": {"shipping": ["Your monitor is at the Pune sorting hub", "A missed connection delayed delivery by a day", "The carrier expects it Friday by 6 pm", "If it misses that deadline, open a shipping ticket for order 1048 and ask for the latest carrier scan."], "billing": ["One $189 payment cleared for the monitor", "Is any second entry pending or settled?"]}, "shipping": "Your monitor is at the Pune sorting hub. A missed connection delayed delivery by a day. The carrier expects it Friday by 6 pm. If it misses that deadline, open a shipping ticket for order 1048 and ask for the latest carrier scan.", "billing": "One $189 payment cleared for the monitor. Is any second entry pending or settled?", "refund": "Your monitor is at the Pune sorting hub. Wait for delivery before requesting a return. The 10-day window begins at delivery.", "approved": "The manager approved your $189 return for order 1048 (Travel monitor). This demo does not transfer money.", "declined": "The manager declined the return for order 1048. No refund was issued. You can open a support ticket for another review."}, "1049": {"item": "Laptop sleeve", "amount": "29.50", "transit": false, "expired": false, "duplicate": true, "review": false, "status": "The carrier marked the sleeve delivered 5 days ago at reception", "eta": null, "delay": null, "sections": {"shipping": ["The carrier marked the sleeve delivered 5 days ago at reception", "Have you checked that location?"], "billing": ["I found two settled $29.50 payments for one sleeve", "Please open a billing ticket for order 1049 to verify the second payment. Leave out card details."]}, "shipping": "The carrier marked the sleeve delivered 5 days ago at reception. Have you checked that location?", "billing": "I found two settled $29.50 payments for one sleeve. Please open a billing ticket for order 1049 to verify the second payment. Leave out card details.", "refund": "The carrier marked the sleeve delivered 5 days ago at reception. Open a return ticket for order 1049.", "approved": "The manager approved your $29.50 return for order 1049 (Laptop sleeve). This demo does not transfer money.", "declined": "The manager declined the return for order 1049. No refund was issued. You can open a support ticket for another review."}, "1050": {"item": "Wireless mouse", "amount": "70.01", "transit": false, "expired": false, "duplicate": false, "review": true, "status": "The carrier marked the mouse delivered 10 days ago at the mailroom", "eta": null, "delay": null, "sections": {"shipping": ["The carrier marked the mouse delivered 10 days ago at the mailroom", "Have you checked that location?"], "billing": ["One $70.01 payment cleared for the mouse", "Is any second entry pending or settled?"]}, "shipping": "The carrier marked the mouse delivered 10 days ago at the mailroom. Have you checked that location?", "billing": "One $70.01 payment cleared for the mouse. Is any second entry pending or settled?", "refund": "The carrier marked the mouse delivered 10 days ago at the mailroom. Today is the last day of the return window. The $70.01 return needs manager approval. No money has moved.", "approved": "The manager approved your $70.01 return for order 1050 (Wireless mouse). This demo does not transfer money.", "declined": "The manager declined the return for order 1050. No refund was issued. You can open a support ticket for another review."}, "1051": {"item": "Desk lamp", "amount": "42", "transit": false, "expired": false, "duplicate": false, "review": false, "status": "The carrier marked the lamp delivered today at the side entrance", "eta": null, "delay": null, "sections": {"shipping": ["The carrier marked the lamp delivered today at the side entrance", "Have you checked that location?"], "billing": ["One $42 payment cleared for the lamp", "A second entry is pending", "If both settle, open a billing ticket with the transaction dates. Leave out card details."]}, "shipping": "The carrier marked the lamp delivered today at the side entrance. Have you checked that location?", "billing": "One $42 payment cleared for the lamp. A second entry is pending. If both settle, open a billing ticket with the transaction dates. Leave out card details.", "refund": "The carrier marked the lamp delivered today at the side entrance. Open a return ticket for order 1051.", "approved": "The manager approved your $42 return for order 1051 (Desk lamp). This demo does not transfer money.", "declined": "The manager declined the return for order 1051. No refund was issued. You can open a support ticket for another review."}}, "rules": {"shipping": "\\b(track\\w*|where|(?:still )?on (?:the|its) way|in transit|out for delivery|late|ship\\w*|delivery|delayed|parcel|package|eta|when|lost|hasn.t arrived|never arrived|not arrived)\\b", "billing": "\\b(bill\\w*|charg\\w*|twice|double|invoice|paid|payment\\w*|debit\\w*|duplicate)\\b", "refund": "\\b(refund\\w*|return\\w*|exchange|broke\\w*|damage\\w*|faulty|defective|replace\\w*)\\b"}, "help": "I can check delivery, billing or returns. What happened with your order?", "ask": "Which order is this about? Send just the order number, for example 1042. Please leave out payment details.", "unknown": "I can't find that order in this demo. Check the number or try a demo number from 1042 through 1051.", "multi": "Let's check one order at a time. Which order should I look at first?", "approved": "The manager approved your $89 return for order 1043 (Studio headphones). This demo does not transfer money.", "declined": "The manager declined the return for order 1043. No refund was issued. You can open a support ticket for another review."};
+const $=id=>document.getElementById(id);
+function theme(dark){
+ document.documentElement.dataset.theme=dark?'dark':'light';
+ $('theme').textContent=dark?'☀':'☾';
+ $('theme').setAttribute('aria-pressed',String(dark));
+}
+theme(matchMedia('(prefers-color-scheme: dark)').matches);
+$('theme').onclick=()=>theme(document.documentElement.dataset.theme!=='dark');
+let topic="",current="",waiting=[],pending=false;
+function bubble(text,mine=false){
+ const group=document.createElement('section'),tag=document.createElement('small'),body=document.createElement('p');
+ tag.textContent=mine?'You':'Store support'; body.textContent=text;
+ if(mine){group.className='mine';body.className='user'}
+ group.append(tag,body);$('thread').append(group);$('thread').scrollTop=$('thread').scrollHeight;
+}
+function stage(status,steps,summary){
+ $('status').textContent=status;$('title').textContent=current?'Order '+current:'Order lookup';
+ $('trace').replaceChildren();for(const step of steps){const li=document.createElement('li');li.textContent=step;$('trace').append(li)}
+ $('summary').textContent=summary;$('review').hidden=!pending;
+ for(const b of document.querySelectorAll('#samples button,#msg,#send'))b.disabled=pending;
+}
+function start(){
+ topic='';current='';waiting=[];pending=false;$('thread').replaceChildren();$('msg').value='';
+ stage('Ready',[],'Send a message to see how your request is handled.');
+ bubble("Hi! I can help with deliveries, charges and returns. Try a sample order or tell me what happened.");
+}
+function send(raw){
+ const text=raw.trim();if(!text||pending)return;
+ $('msg').value='';
+ if(/@|(?:\d[ -]?){10,}/.test(text)){bubble("Please send only the order number and issue. Leave out emails, phone numbers and payment details.");return}
+ bubble(text,true);
+ const previous=topic;topic='';
+ const match=key=>new RegExp(data.guide[key],'i').test(text.replace(/\u2019/g,"'"));
+ const ids=[...new Set(Array.from(text.matchAll(/\b(?:ord[- ]?)?(\d{3,9})\b/gi),m=>m[1]))];
+ let kinds=Object.keys(data.rules).filter(k=>new RegExp(data.rules[k],'i').test(text));
+ if(/\b(refund status|status of (my )?refund|where.s (my )?refund|where is (my )?refund|when .*refund|no refund|don.t (want|need) (a )?refund)\b/i.test(text)){
+  waiting=[];current='';stage('Status',[],'No new return created.');return bubble("I can't verify a refund payment in this demo. Check your ticket history for a manager decision. I haven't requested another return.")
+ }
+ if(ids.length>1){current='';waiting=[];stage('Clarify',[],'Multiple orders detected.');return bubble(data.multi)}
+ if(ids.length)current=ids[0];
+ if(!kinds.length&&ids.length)kinds=waiting;
+ if(current&&!data.orders[current]){current='';waiting=kinds;stage('Check ID',[],'No matching order.');return bubble(data.unknown)}
+ const idOnly=/^(?:order\s+)?(?:ord[- ]?)?\d{3,9}[.! ]*$/i.test(text);
+ if(data.orders[current]?.transit&&(previous==='shipping'||kinds.includes('shipping'))&&match('late')&&kinds.every(k=>k==='shipping')){
+  topic='shipping';stage('Next step',['Delivery estimate: '+data.orders[current].eta],'No ticket was opened.');const order=data.orders[current];
+  const next=order.sections.shipping.at(-1);
+  return bubble(previous==='shipping'&&!ids.length
+    ? 'The delivery estimate is '+order.eta+'. '+next
+    : order.shipping)
+ }
+ if(match('negative')){waiting=[];stage('Clarify',[],'No return requested.');return bubble("I haven't requested a return.")}
+ if(kinds.includes('refund')&&!(match('request')&&!match('question')||idOnly&&previous==='request')){
+  topic='policy';waiting=current?[]:['refund'];stage('Eligibility',[],'No return requested.');
+  return bubble(current?data.orders[current].refund+(data.orders[current].expired||data.orders[current].transit?' No return was submitted.':data.guide.confirm):data.ask)
+ }
+ topic=kinds.includes('refund')?'request':kinds[0]||'';
+ if(!kinds.length){stage('Clarify',[],'Waiting for an issue.');return bubble(data.help)}
+ if(!current){waiting=kinds;stage('Need ID',kinds,'Waiting for an order number.');return bubble((match("upset")?data.guide.empathy:"")+data.ask)}
+ waiting=[];const order=data.orders[current];pending=kinds.includes('refund')&&order.review;
+ stage(pending?'In review':'Answered',[order.item+' / $'+order.amount,...kinds.map(k=>({shipping:'Checked delivery scan',billing:'Checked payment history',refund:'Checked return eligibility'})[k])],pending?'$'+order.amount+' exceeds the $70 review threshold.':'You can ask a follow-up about this order.');
+ bubble(kinds.map(k=>order[k]).join('\n\n'));
+}
+function decide(ok){if(!pending)return;pending=false;stage('Reviewed',['Manager '+(ok?'approved':'declined')+' the return'],'Decision recorded in this chat only.');bubble(ok?data.orders[current].approved:data.orders[current].declined)}
+for(const [id,q] of [['1042','Where is my order 1042?'],['1044','I was charged twice for 1044'],['1043','My headphones broke. Please refund order 1043.']]){
+ const btn=document.createElement('button'),label=document.createElement('small');label.textContent='#'+id+' / '+data.orders[id].item;
+ btn.append(label,q);btn.onclick=()=>{send(q);$('thread').scrollIntoView({block:'nearest'})};$('samples').append(btn);
+}
+$('extra').textContent=Object.entries(data.orders).filter(([id])=>!['1042','1043','1044'].includes(id)).map(([id,o])=>id+' / '+o.item+' ($'+o.amount+')').join(' | ');
+$('yes').onclick=()=>decide(true);$('no').onclick=()=>decide(false);$('clear').onclick=start;
+document.querySelector('form').onsubmit=e=>{e.preventDefault();send($('msg').value)};
+$('login').hidden=location.pathname!='/demo.html';start();
+</script></html>
